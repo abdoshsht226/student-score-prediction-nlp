@@ -1,0 +1,58 @@
+# Central configuration for the project. All paths are relative to the
+# repository root; they can be overridden with the SCOREPRED_DATA_DIR
+# environment variable (data directory only).
+
+seed: 42
+
+dataset:
+  name: "PERSUADE 2.0 corpus (training release)"
+  # Google Drive file id published in the official repository
+  # https://github.com/scrosseye/persuade_corpus_2.0 (CC BY 4.0)
+  gdrive_id: "13phHyDzIsb0MHyJr6q-B-qIa9P2tM135"
+  raw_filename: "persuade_corpus_2.0_train.csv"
+  processed_filename: "essays.parquet"
+
+paths:
+  data_dir: "data"
+  models_dir: "models"
+  reports_dir: "reports"
+  figures_dir: "reports/figures"
+  results_dir: "reports/results"
+  cache_dir: "data/cache"
+
+split:
+  test_size: 0.20
+  stratify: true          # stratify on the integer score
+
+target: "holistic_essay_score"
+text_column: "full_text"
+
+features:
+  # Student / assignment context available *before* the essay is scored.
+  numeric: ["grade_level"]
+  categorical: ["task", "prompt_name", "ell_status", "economically_disadvantaged"]
+  # Protected attributes are NOT used as model inputs. They are kept only
+  # for the fairness audit of the final model's errors.
+  protected: ["gender", "race_ethnicity", "student_disability_status"]
+
+text:
+  tfidf:
+    ngram_range: [1, 2]
+    min_df: 3
+    max_df: 0.9
+    max_features: 50000
+    sublinear_tf: true
+  bow:
+    min_df: 3
+    max_features: 20000
+  embeddings:
+    model_name: "sentence-transformers/all-MiniLM-L6-v2"
+    chunk_words: 180
+    batch_size: 64
+    device: "auto"        # "cuda" if an NVIDIA GPU + CUDA PyTorch are available, else "cpu"
+
+cv:
+  folds: 5
+  scoring: "neg_root_mean_squared_error"
+
+score_range: [1, 6]

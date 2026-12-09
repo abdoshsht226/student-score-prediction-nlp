@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments & secrets
+.venv/
+venv/
+env/
+.env
+*.env
+secrets.toml
+.streamlit/secrets.toml
+
+# Data (CC BY 4.0, downloaded by scripts - never committed)
+data/raw/
+data/processed/
+data/cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# local run logs (contain machine-specific paths)
+reports/logs/
+.claude/

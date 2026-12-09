@@ -1,0 +1,30 @@
+# Tested with Python 3.12 on Windows 11 (CPU only).
+# Versions are pinned for reproducibility: the saved model is a scikit-learn
+# pickle and must be loaded with the same scikit-learn version.
+#
+# PyTorch is only needed for the MiniLM sentence embeddings. Install the build
+# that matches your hardware FIRST, then the rest of this file:
+#   NVIDIA GPU (used automatically when available; tested on an RTX 3050):
+#     pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+#   CPU only:
+#     pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+PyYAML==6.0.4
+nltk==3.10.4
+torch==2.14.1
+transformers==5.27.0
+sentence-transformers==6.3.0
+matplotlib==3.11.2
+streamlit==1.68.0
+gdown==6.5.2
+tabulate==0.10.0
+# development / notebooks / tests
+pytest==9.2.0
+nbformat==5.11.1
+nbconvert==7.17.2
+ipykernel==7.4.0
