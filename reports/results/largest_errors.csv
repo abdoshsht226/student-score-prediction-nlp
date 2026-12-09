@@ -1,0 +1,21 @@
+essay_id_comp,prompt_name,grade_level,word_count,true,pred,error
+5B9A44B2CF80,Exploring Venus,10.0,486,1,3.39,2.39
+FA591109B448,Does the electoral college work?,9.0,390,1,3.07,2.07
+70B6F3CF220A,Does the electoral college work?,9.0,632,6,3.94,-2.06
+0E7310FC907B,Exploring Venus,10.0,455,1,3.03,2.03
+1028F5A588AA,Facial action coding system,10.0,722,6,4.07,-1.93
+450F44822D14,Seeking multiple opinions,8.0,350,1,2.89,1.89
+C278EDC82048,"""A Cowboy Who Rode the Waves""",6.0,1656,2,3.88,1.88
+2513771E4659,Phones and driving,,437,2,3.86,1.86
+694238280A93,Does the electoral college work?,9.0,606,1,2.85,1.85
+1909DEE8C6B8,Car-free cities,10.0,673,2,3.84,1.84
+6D7E6399624E,Facial action coding system,10.0,742,2,3.83,1.83
+51CD300AB688,Does the electoral college work?,9.0,489,1,2.82,1.82
+E383A10B9A09,"""A Cowboy Who Rode the Waves""",6.0,451,1,2.79,1.79
+B25D365F5C1C,Does the electoral college work?,9.0,703,1,2.78,1.78
+A2A7F6E809E0,Driverless cars,10.0,522,2,3.78,1.78
+80875397FA07,Cell phones at school,8.0,413,2,3.75,1.75
+2AAA5F2F5270,Distance learning,12.0,508,2,3.7,1.7
+8836AD393A34,Car-free cities,10.0,429,2,3.68,1.68
+9C9F8BC72552,Cell phones at school,8.0,512,3,4.63,1.63
+05F9DC51226B,Seeking multiple opinions,8.0,1098,4,5.63,1.63

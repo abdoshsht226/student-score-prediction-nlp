@@ -1,0 +1,240 @@
+{
+  "n_essays": 15593,
+  "n_train": 12474,
+  "target": {
+    "mean": 3.35674202340869,
+    "std": 1.1639614345432976,
+    "proportions": {
+      "1": 0.0391,
+      "2": 0.2063,
+      "3": 0.317,
+      "4": 0.2689,
+      "5": 0.1336,
+      "6": 0.0351
+    }
+  },
+  "missing_fraction": {
+    "grade_level": 0.0449,
+    "ell_status": 0.051,
+    "student_disability_status": 0.2245,
+    "economically_disadvantaged": 0.2266
+  },
+  "score_by_group": {
+    "grade_level": {
+      "6": {
+        "mean": 2.402,
+        "count": 564
+      },
+      "8": {
+        "mean": 3.328,
+        "count": 4469
+      },
+      "9": {
+        "mean": 3.006,
+        "count": 1454
+      },
+      "10": {
+        "mean": 3.092,
+        "count": 3778
+      },
+      "11": {
+        "mean": 4.664,
+        "count": 1464
+      },
+      "12": {
+        "mean": 3.317,
+        "count": 186
+      },
+      "Missing": {
+        "mean": 3.841,
+        "count": 559
+      }
+    },
+    "task": {
+      "Independent": {
+        "mean": 3.76,
+        "count": 6235
+      },
+      "Text dependent": {
+        "mean": 2.954,
+        "count": 6239
+      }
+    },
+    "ell_status": {
+      "Missing": {
+        "mean": 3.719,
+        "count": 637
+      },
+      "No": {
+        "mean": 3.397,
+        "count": 10775
+      },
+      "Yes": {
+        "mean": 2.732,
+        "count": 1062
+      }
+    },
+    "economically_disadvantaged": {
+      "Economically disadvantaged": {
+        "mean": 3.053,
+        "count": 4319
+      },
+      "Missing": {
+        "mean": 3.198,
+        "count": 2823
+      },
+      "Not economically disadvantaged": {
+        "mean": 3.687,
+        "count": 5332
+      }
+    }
+  },
+  "score_by_prompt": {
+    "\"A Cowboy Who Rode the Waves\"": {
+      "mean": 2.402,
+      "count": 564
+    },
+    "Facial action coding system": {
+      "mean": 2.856,
+      "count": 914
+    },
+    "Community service": {
+      "mean": 2.883,
+      "count": 626
+    },
+    "Exploring Venus": {
+      "mean": 2.897,
+      "count": 757
+    },
+    "The Face on Mars": {
+      "mean": 2.928,
+      "count": 663
+    },
+    "Grades for extracurricular activities": {
+      "mean": 2.946,
+      "count": 613
+    },
+    "Does the electoral college work?": {
+      "mean": 3.001,
+      "count": 1445
+    },
+    "Cell phones at school": {
+      "mean": 3.074,
+      "count": 659
+    },
+    "Car-free cities": {
+      "mean": 3.114,
+      "count": 795
+    },
+    "Driverless cars": {
+      "mean": 3.196,
+      "count": 1101
+    },
+    "Mandatory extracurricular activities": {
+      "mean": 3.789,
+      "count": 682
+    },
+    "Phones and driving": {
+      "mean": 3.841,
+      "count": 559
+    },
+    "Seeking multiple opinions": {
+      "mean": 3.843,
+      "count": 1226
+    },
+    "Distance learning": {
+      "mean": 4.432,
+      "count": 1167
+    },
+    "Summer projects": {
+      "mean": 4.538,
+      "count": 703
+    }
+  },
+  "length": {
+    "median_words": 385.0,
+    "max_words": 1430,
+    "spearman_words_score": 0.7738505400852103,
+    "p_value": 0.0
+  },
+  "spearman_with_score": {
+    "type_token_ratio": -0.564,
+    "lowercase_i_rate": -0.246,
+    "stopword_ratio": -0.071,
+    "std_sentence_len": -0.026,
+    "punct_per_word": 0.105,
+    "mean_sentence_len": 0.121,
+    "pct_sentences_capitalised": 0.199,
+    "grade_level": 0.225,
+    "pct_long_words": 0.294,
+    "comma_per_sentence": 0.313,
+    "mean_word_len": 0.338,
+    "n_paragraphs": 0.376,
+    "guiraud_index": 0.377,
+    "n_sentences": 0.668,
+    "log_n_words": 0.776,
+    "log_n_chars": 0.788
+  },
+  "top_terms": [
+    "student",
+    "people",
+    "school",
+    "car",
+    "make",
+    "help",
+    "time",
+    "think",
+    "vote",
+    "like",
+    "just",
+    "learn",
+    "work",
+    "use",
+    "class",
+    "drive",
+    "know",
+    "teacher",
+    "want",
+    "thing",
+    "way",
+    "say",
+    "need",
+    "project",
+    "state"
+  ],
+  "high_score_terms": [
+    "effectively",
+    "interaction",
+    "procrastinate",
+    "creativity",
+    "additionally",
+    "ap",
+    "guideline",
+    "thrive",
+    "ethic",
+    "deadline",
+    "anxiety",
+    "guidance",
+    "detrimental",
+    "virtual",
+    "dread"
+  ],
+  "low_score_terms": [
+    "cattle",
+    "luke",
+    "cowboy",
+    "seagoing",
+    "bomberger",
+    "rib",
+    "hay",
+    "luke's",
+    "reist",
+    "mule",
+    "oat",
+    "unrra",
+    "cow",
+    "watchman",
+    "s"
+  ],
+  "vocab_size_min_df20": 3912
+}

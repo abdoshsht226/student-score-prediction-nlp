@@ -1,0 +1,16 @@
+prompt,n,MAE,bias
+Phones and driving,141,0.397,0.091
+Grades for extracurricular activities,202,0.401,-0.015
+Community service,142,0.403,-0.065
+Seeking multiple opinions,318,0.405,0.029
+Cell phones at school,170,0.405,0.095
+Mandatory extracurricular activities,157,0.41,-0.067
+Distance learning,331,0.418,0.089
+"""A Cowboy Who Rode the Waves""",124,0.442,0.029
+Driverless cars,285,0.448,-0.01
+Summer projects,172,0.45,0.069
+The Face on Mars,156,0.454,-0.041
+Facial action coding system,189,0.456,-0.004
+Car-free cities,188,0.47,0.074
+Does the electoral college work?,373,0.476,-0.035
+Exploring Venus,171,0.492,0.043

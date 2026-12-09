@@ -1,0 +1,16 @@
+candidate,fold,rmse
+A:tabular|hist_gradient_boosting,0,1.1769100424215198
+A:tabular|hist_gradient_boosting,1,1.176585012290988
+A:tabular|hist_gradient_boosting,2,1.2266085170641499
+A:tabular|hist_gradient_boosting,3,1.0381945472460938
+A:tabular|hist_gradient_boosting,4,1.0535952867693363
+B:tfidf+ling|ridge,0,0.7513241677956871
+B:tfidf+ling|ridge,1,0.6078593690567708
+B:tfidf+ling|ridge,2,0.589301119172097
+B:tfidf+ling|ridge,3,0.6484628943004576
+B:tfidf+ling|ridge,4,0.7220718378123171
+C:tabular+tfidf+embed+ling|ridge,0,0.7723852687263869
+C:tabular+tfidf+embed+ling|ridge,1,0.5931618327823164
+C:tabular+tfidf+embed+ling|ridge,2,0.5539845397234356
+C:tabular+tfidf+embed+ling|ridge,3,0.6248291666114435
+C:tabular+tfidf+embed+ling|ridge,4,0.6787380817129236

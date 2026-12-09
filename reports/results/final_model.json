@@ -1,0 +1,39 @@
+{
+  "selected_config": "C:tabular+tfidf+embed+ling",
+  "selected_model": "ridge",
+  "best_params": {
+    "alpha": 3
+  },
+  "cv_rmse_mean": 0.5600810082518712,
+  "cv_rmse_std": 0.006710732894158447,
+  "test_metrics": {
+    "MAE": 0.4364550784195596,
+    "MSE": 0.30784112189779456,
+    "RMSE": 0.5548343193222591,
+    "R2": 0.772527034427847,
+    "QWK": 0.8456821648763941,
+    "exact_acc": 0.6486053222186599,
+    "within1_acc": 0.9887784546328952
+  },
+  "input_columns": [
+    "grade_level",
+    "task",
+    "prompt_name",
+    "ell_status",
+    "economically_disadvantaged",
+    "full_text"
+  ],
+  "target": "holistic_essay_score",
+  "score_range": [
+    1,
+    6
+  ],
+  "n_train": 12474,
+  "n_test": 3119,
+  "seed": 42,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "package_version": "1.0.0",
+  "sklearn_version": "1.9.1",
+  "python_version": "3.12.10",
+  "trained_at_utc": "2026-12-09T19:15:02+00:00"
+}

@@ -1,0 +1,18 @@
+attribute,group,n,mean_true,mean_pred,MAE,mean_signed_error
+gender,F,1560,3.513,3.527,0.437,0.013
+gender,M,1559,3.198,3.223,0.435,0.024
+race_ethnicity,American Indian/Alaskan Native,13,3.462,3.529,0.384,0.067
+race_ethnicity,Asian/Pacific Islander,203,3.995,3.991,0.425,-0.004
+race_ethnicity,Black/African American,583,3.17,3.212,0.434,0.042
+race_ethnicity,Hispanic/Latino,813,3.124,3.148,0.437,0.024
+race_ethnicity,Two or more races/Other,106,3.453,3.553,0.425,0.1
+race_ethnicity,White,1401,3.467,3.47,0.44,0.003
+student_disability_status,Identified as having disability,310,2.952,2.99,0.454,0.039
+student_disability_status,Missing,702,3.202,3.222,0.458,0.02
+student_disability_status,Not identified as having disability,2107,3.467,3.482,0.427,0.016
+ell_status,Missing,159,3.686,3.784,0.414,0.099
+ell_status,No,2692,3.406,3.415,0.434,0.009
+ell_status,Yes,268,2.657,2.724,0.479,0.068
+economically_disadvantaged,Economically disadvantaged,1072,3.02,3.051,0.441,0.032
+economically_disadvantaged,Missing,710,3.206,3.221,0.459,0.016
+economically_disadvantaged,Not economically disadvantaged,1337,3.705,3.715,0.421,0.01
