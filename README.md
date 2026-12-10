@@ -4,7 +4,7 @@ Predicting students' **holistic writing scores (1–6)** from their essays and c
 information, using NLP (TF-IDF, linguistic features, transformer sentence embeddings) and
 machine-learning regression. Built on the public **PERSUADE 2.0** corpus of 15,593 essays.
 
-**Live demo:** https://student-score-prediction-nlp.streamlit.app
+**Live demo:** https://student-score-prediction-nlp.streamlit.app  ·  **Presentation:** [slides (PDF)](presentation/Student_Score_Prediction_Presentation.pdf) · [PowerPoint](presentation/Student_Score_Prediction_Presentation.pptx)
 
 ![Python](https://img.shields.io/badge/python-3.12-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![tests](https://img.shields.io/badge/tests-50%20passed-brightgreen) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
 
@@ -220,6 +220,27 @@ parallel workers). Everything in one go: `bash scripts/run_all.sh`, or on Window
 Windows blocks local scripts by default). Experiment 4 (fine-tuning, ~2.5 h) runs only when a CUDA
 GPU is detected; set `SKIP_FINETUNE=1` to skip it.
 
+### Presentation
+The [`presentation/`](presentation/) folder holds the course presentation by Abdallah Ahmed
+Alsheshtawy and Omar Gamal Albermawy (Tanta University, Department of Computer and Automatic
+Control Engineering):
+
+| File | Contents |
+|---|---|
+| [Student_Score_Prediction_Presentation.pptx](presentation/Student_Score_Prediction_Presentation.pptx) | 22 editable slides with detailed speaker notes |
+| [Student_Score_Prediction_Presentation.pdf](presentation/Student_Score_Prediction_Presentation.pdf) | PDF export of the same deck |
+| [PRESENTATION_SPEAKER_GUIDE.md](presentation/PRESENTATION_SPEAKER_GUIDE.md) | slide assignments, scripts, transitions, timing |
+| [PROFESSOR_QA.md](presentation/PROFESSOR_QA.md) | 40 likely questions with answers grounded in the results |
+| [PRESENTATION_CONTENT.md](presentation/PRESENTATION_CONTENT.md) | slide-by-slide text and notes |
+
+The deck is generated from the result files, so every number on it comes from `reports/results/`:
+```bash
+pip install python-pptx==1.0.2 playwright==1.65.3
+python scripts/capture_app_screenshots.py      # app must be running; uses the installed Microsoft Edge
+python scripts/build_presentation.py           # -> presentation/*.pptx + PRESENTATION_CONTENT.md
+powershell -ExecutionPolicy Bypass -File scripts/export_presentation.ps1 -Pptx presentation/Student_Score_Prediction_Presentation.pptx -Pdf presentation/Student_Score_Prediction_Presentation.pdf   # needs PowerPoint
+```
+
 ## 15. How to launch the application
 The trained model (~1 MB) is included, so the app runs without retraining:
 ```bash
@@ -265,10 +286,11 @@ student-score-prediction-nlp/
 ├── data/README.md             # data is downloaded here (git-ignored)
 ├── models/                    # final_model.joblib + model_metadata.json
 ├── notebooks/                 # 01 EDA · 02 results (executed)
+├── presentation/              # slides (.pptx, .pdf), speaker guide, professor Q&A
 ├── reports/
 │   ├── figures/               # EDA + evaluation figures
 │   └── results/               # CSV/JSON results (machine-readable)
-├── scripts/                   # embeddings cache, notebook builder, run_all, tables
+├── scripts/                   # embeddings cache, notebooks, run_all, tables, presentation build
 ├── src/scorepred/
 │   ├── data/acquire.py, load.py
 │   ├── nlp/text_cleaning.py, linguistic_features.py, embeddings.py
