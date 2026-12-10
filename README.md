@@ -4,7 +4,9 @@ Predicting students' **holistic writing scores (1–6)** from their essays and c
 information, using NLP (TF-IDF, linguistic features, transformer sentence embeddings) and
 machine-learning regression. Built on the public **PERSUADE 2.0** corpus of 15,593 essays.
 
-![Python](https://img.shields.io/badge/python-3.12-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![tests](https://img.shields.io/badge/tests-46%20passed-brightgreen) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
+**Live demo:** https://student-score-prediction-nlp.streamlit.app
+
+![Python](https://img.shields.io/badge/python-3.12-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![tests](https://img.shields.io/badge/tests-50%20passed-brightgreen) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
 
 | Final model (held-out test set, n = 3,119) | MAE | RMSE | R² | QWK |
 |---|---|---|---|---|
@@ -209,7 +211,7 @@ python scripts/precompute_embeddings.py # optional: MiniLM cache (~1.5 min GPU /
 python -m scorepred.train               # experiments 1-3, saves models/final_model.joblib (~45 min)
 python -m scorepred.evaluate            # evaluation figures + reports/results/*
 python -m scorepred.finetune            # experiment 4: fine-tune DeBERTa-v3-small (CUDA GPU, ~2.5 h on RTX 3050)
-pytest                                  # 46 tests
+pytest                                  # 50 tests
 ```
 `python -m scorepred.train --sample 2000` runs a quick smoke test. Finished candidates are
 checkpointed, so an interrupted run resumes (`--fresh` ignores checkpoints; `--n-jobs` sets
@@ -234,6 +236,7 @@ python -m scorepred.predict --text-file my_essay.txt --grade 10 --task Independe
 ```
 
 ### Deploying online (Streamlit Community Cloud, free)
+The app is deployed at **https://student-score-prediction-nlp.streamlit.app**. To deploy your own copy:
 The repository is ready to deploy as is. `app/requirements.txt` is a lean runtime file with
 CPU-only PyTorch, which Community Cloud uses in preference to the root `requirements.txt`.
 1. Sign in at [share.streamlit.io](https://share.streamlit.io) with the GitHub account that owns
@@ -273,7 +276,7 @@ student-score-prediction-nlp/
 │   ├── train.py  evaluate.py  eda.py  predict.py
 │   ├── finetune.py            #   experiment 4: transformer fine-tuning (GPU)
 │   ├── plotting.py  config.py
-├── tests/                     # pytest suite (46 tests)
+├── tests/                     # pytest suite (50 tests)
 ├── DATASET.md  METHODOLOGY.md  PROJECT_REPORT.md  MODEL_CARD.md  DEFENSE_GUIDE.md
 ├── CONTRIBUTING.md  LICENSE  requirements.txt  pyproject.toml
 ```
@@ -292,8 +295,8 @@ argument-structure features · external validation on the PERSUADE 2.0 test rele
 prediction intervals · feature-level feedback for students.
 
 ## 19. Tests
-`pytest -m "not slow"` (43 fast unit tests, synthetic fixtures, no dataset needed) and `pytest`
-(46 tests incl. real MiniLM, reproduction of reported test metrics and Streamlit page tests).
+`pytest -m "not slow"` (47 fast unit tests, synthetic fixtures, no dataset needed) and `pytest`
+(50 tests incl. real MiniLM, reproduction of reported test metrics and Streamlit page tests).
 Covered: data loading/cleaning, text processing, linguistic features, leakage, lower-casing
 regression, split reproducibility, training, save/load round-trip, train-vs-inference
 consistency, input validation, embedding caching, app start-up and end-to-end prediction, and the
