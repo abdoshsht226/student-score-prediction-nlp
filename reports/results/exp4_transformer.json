@@ -1,0 +1,152 @@
+{
+  "model_name": "microsoft/deberta-v3-small",
+  "hyperparameters": {
+    "model_name": "microsoft/deberta-v3-small",
+    "max_length": 1024,
+    "batch_size": 4,
+    "grad_accum": 2,
+    "epochs": 3,
+    "lr_backbone": 2e-05,
+    "lr_head": 0.0005,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.1,
+    "evals_per_epoch": 2,
+    "val_fold": 0,
+    "precision": "bf16",
+    "freeze_embeddings": true,
+    "gradient_checkpointing": true
+  },
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "torch_version": "2.14.1+cu130",
+  "n_train": 9979,
+  "n_val": 2495,
+  "n_test": 3119,
+  "n_truncated": 434,
+  "train_minutes": 144.9,
+  "peak_gpu_gb": 3.96,
+  "best_epoch": 3.0,
+  "best_val_rmse": 0.5175143629548281,
+  "blend_weight_transformer": 0.75,
+  "history": [
+    {
+      "epoch": 0.5,
+      "step": 623,
+      "train_mse": 0.5381809491201124,
+      "val_rmse": 0.6339367649509001,
+      "minutes": 21.6
+    },
+    {
+      "epoch": 1.0,
+      "step": 1248,
+      "train_mse": 0.3848852438804431,
+      "val_rmse": 0.5551015100914644,
+      "minutes": 56.9
+    },
+    {
+      "epoch": 1.5,
+      "step": 1871,
+      "train_mse": 0.3005576206381644,
+      "val_rmse": 0.619326133156521,
+      "minutes": 107.3
+    },
+    {
+      "epoch": 2.0,
+      "step": 2496,
+      "train_mse": 0.2773850891345109,
+      "val_rmse": 0.5288297540149623,
+      "minutes": 121.6
+    },
+    {
+      "epoch": 2.5,
+      "step": 3119,
+      "train_mse": 0.2077053011945466,
+      "val_rmse": 0.5293791610137945,
+      "minutes": 133.1
+    },
+    {
+      "epoch": 3.0,
+      "step": 3744,
+      "train_mse": 0.18736524052488115,
+      "val_rmse": 0.5175143629548281,
+      "minutes": 144.8
+    }
+  ],
+  "metrics": {
+    "transformer": {
+      "val": {
+        "MAE": 0.401186748496994,
+        "MSE": 0.2678211158645416,
+        "RMSE": 0.5175143629548281,
+        "R2": 0.8021667831791868,
+        "QWK": 0.8683613263185861,
+        "exact_acc": 0.6881763527054108,
+        "within1_acc": 0.9927855711422846
+      },
+      "test": {
+        "MAE": 0.4149742505610773,
+        "MSE": 0.27468413181433354,
+        "RMSE": 0.524103169055801,
+        "R2": 0.7970277210717693,
+        "QWK": 0.8623723537235444,
+        "exact_acc": 0.6649567168964412,
+        "within1_acc": 0.9926258416159025
+      }
+    },
+    "ridge_final": {
+      "val": {
+        "MAE": 0.4338720841308772,
+        "MSE": 0.3089648500291219,
+        "RMSE": 0.5558460668468581,
+        "R2": 0.7717748655907463,
+        "QWK": 0.8458039385670904,
+        "exact_acc": 0.6529058116232465,
+        "within1_acc": 0.9895791583166332
+      },
+      "test": {
+        "MAE": 0.4364550784195596,
+        "MSE": 0.30784112189779456,
+        "RMSE": 0.5548343193222591,
+        "R2": 0.772527034427847,
+        "QWK": 0.8456821648763941,
+        "exact_acc": 0.6486053222186599,
+        "within1_acc": 0.9887784546328952
+      }
+    },
+    "blend": {
+      "val": {
+        "MAE": 0.39774818950202223,
+        "MSE": 0.26195967369999507,
+        "RMSE": 0.5118199621937338,
+        "R2": 0.806496493907477,
+        "QWK": 0.8696955962360231,
+        "exact_acc": 0.694188376753507,
+        "within1_acc": 0.9935871743486974
+      },
+      "test": {
+        "MAE": 0.40817635403685204,
+        "MSE": 0.2654474810454163,
+        "RMSE": 0.515215955736443,
+        "R2": 0.8038529571851483,
+        "QWK": 0.8616671198601649,
+        "exact_acc": 0.6665597948060276,
+        "within1_acc": 0.9935876883616543
+      }
+    }
+  },
+  "bootstrap_test": {
+    "transformer_minus_ridge": {
+      "rmse_diff": -0.030731150266458118,
+      "ci95_low": -0.04187056139926633,
+      "ci95_high": -0.020087423496800625,
+      "p_not_better": 0.0
+    },
+    "blend_minus_ridge": {
+      "rmse_diff": -0.03961836358581616,
+      "ci95_low": -0.048150272694022216,
+      "ci95_high": -0.03137675669350482,
+      "p_not_better": 0.0
+    }
+  },
+  "note": "Hyperparameters fixed a priori; checkpoint and blend weight chosen on the validation fold only; test set predicted once."
+}

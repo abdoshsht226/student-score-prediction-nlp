@@ -25,7 +25,8 @@ c[4].metric("QWK", f"{m['QWK']:.3f}")
 st.caption(f"Configuration: **{meta['selected_config']}** · hyper-parameters: `{meta['best_params']}` · "
            f"CV RMSE {meta['cv_rmse_mean']:.3f} ± {meta['cv_rmse_std']:.3f} · test n = {meta['n_test']}")
 
-tab1, tab2, tab3, tab4 = st.tabs(["Comparison table", "Charts", "Errors & fairness", "Generalisation"])
+tab1, tab2, tab3, tab4, tab5 = st.tabs(["Comparison table", "Charts", "Errors & fairness", "Generalisation",
+                                        "Fine-tuned transformer (GPU)"])
 with tab1:
     show = exp2.assign(model=exp2["model"].map(MODEL_LABELS))[
         ["config", "model", "cv_rmse_mean", "cv_rmse_std", "test_MAE", "test_MSE", "test_RMSE", "test_R2",
@@ -59,3 +60,27 @@ with tab4:
     figure("eval_08_prompt_generalisation.png")
     if ev and "generalisation_gap" in ev:
         st.dataframe(pd.DataFrame(ev["generalisation_gap"]), hide_index=True, width="stretch")
+with tab5:
+    ft = read_json("exp4_transformer.json")
+    if ft is None:
+        st.info("Experiment 4 has not been run. On a CUDA GPU: `python -m scorepred.finetune`.")
+    else:
+        st.markdown(f"**Experiment 4 – fine-tuning `{ft['model_name']}` end-to-end** on {ft['gpu'] or ft['device']} "
+                    f"({ft['train_minutes']:.0f} min). The checkpoint and the blend weight were chosen on a "
+                    f"validation fold of the training set ({ft['n_val']:,} essays); the test set was used once.")
+        rows = []
+        for name, label in (("ridge_final", "Ridge C (deployed model)"), ("transformer", "Fine-tuned DeBERTa"),
+                            ("blend", f"Blend (transformer weight {ft['blend_weight_transformer']:.2f})")):
+            v, t = ft["metrics"][name]["val"], ft["metrics"][name]["test"]
+            rows.append({"model": label, "val RMSE": v["RMSE"], "test MAE": t["MAE"], "test RMSE": t["RMSE"],
+                         "test R²": t["R2"], "test QWK": t["QWK"]})
+        st.dataframe(pd.DataFrame(rows).round(4), hide_index=True, width="stretch")
+        b = ft["bootstrap_test"]
+        st.caption("Paired bootstrap of test RMSE differences vs Ridge: transformer "
+                   f"{b['transformer_minus_ridge']['rmse_diff']:+.3f} "
+                   f"[{b['transformer_minus_ridge']['ci95_low']:.3f}, {b['transformer_minus_ridge']['ci95_high']:.3f}], "
+                   f"blend {b['blend_minus_ridge']['rmse_diff']:+.3f} "
+                   f"[{b['blend_minus_ridge']['ci95_low']:.3f}, {b['blend_minus_ridge']['ci95_high']:.3f}].")
+        figure("eval_09_transformer_finetuning.png")
+        st.caption("The app's predictions use the Ridge model: it is ~1 MB, runs on any CPU and is explainable, "
+                   "whereas the fine-tuned transformer is ~570 MB and needs a GPU to be practical.")

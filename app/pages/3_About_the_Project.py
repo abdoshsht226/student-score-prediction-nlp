@@ -37,10 +37,13 @@ st.markdown("""
 Dummy mean regressor (baseline) · Linear regression · Ridge regression · Random forest ·
 Histogram gradient boosting. All hyper-parameters tuned with 5-fold stratified cross-validation
 on the training set only.
+
+**Experiment 4 (GPU):** DeBERTa-v3-small fine-tuned end-to-end for regression (test RMSE 0.524;
+blended with Ridge 0.515). The app uses the Ridge model, which is small and runs on any CPU.
 """)
 
 st.header("Technologies")
-st.markdown("Python · pandas · scikit-learn · NLTK · sentence-transformers / PyTorch · matplotlib · "
+st.markdown("Python · pandas · scikit-learn · NLTK · sentence-transformers / transformers / PyTorch (CUDA) · matplotlib · "
             "Streamlit · pytest")
 
 st.header("Limitations")
