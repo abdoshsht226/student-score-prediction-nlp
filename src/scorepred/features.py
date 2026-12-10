@@ -101,6 +101,31 @@ def strip_cache_paths(estimator) -> None:
     """
     params = estimator.get_params(deep=True)
     estimator.set_params(**{k: None for k in params if k.endswith("cache_path")})
-    for v in params.values():
-        if hasattr(v, "stop_words_"):
-            delattr(v, "stop_words_")
+    # get_params only reaches the *unfitted* templates; a fitted ColumnTransformer
+    # runs separate fitted copies (``transformers_``), so walk every sub-object.
+    for obj in _iter_components(estimator):
+        if hasattr(obj, "cache_path"):
+            obj.cache_path = None
+        if hasattr(obj, "stop_words_"):
+            delattr(obj, "stop_words_")
+
+
+def _iter_components(obj, _seen=None):
+    """Yield ``obj`` and every estimator/transformer nested inside it (fitted or not)."""
+    _seen = set() if _seen is None else _seen
+    if id(obj) in _seen:
+        return
+    _seen.add(id(obj))
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            yield from _iter_components(item, _seen)
+        return
+    if not hasattr(obj, "get_params"):
+        return
+    yield obj
+    for attr in ("steps", "transformers", "transformers_", "transformer_list", "named_steps"):
+        sub = getattr(obj, attr, None)
+        if isinstance(sub, dict):
+            sub = list(sub.values())
+        if sub is not None:
+            yield from _iter_components(sub, _seen)

@@ -74,7 +74,11 @@ class SentenceEmbedder(BaseEstimator, TransformerMixin):
     def _load_cache(self) -> dict[str, np.ndarray]:
         if not hasattr(self, "_cache"):
             self._cache = {}
-            if self.cache_path and Path(self.cache_path).exists():
+            try:
+                usable = bool(self.cache_path) and Path(self.cache_path).is_file()
+            except OSError:  # e.g. a path from another OS that is invalid here
+                usable = False
+            if usable:
                 with np.load(self.cache_path) as z:
                     self._cache = dict(zip(z["keys"].tolist(), z["vecs"]))
         return self._cache

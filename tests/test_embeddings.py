@@ -52,3 +52,47 @@ def test_real_minilm_model():
     except OSError as exc:  # model not downloadable offline
         pytest.skip(str(exc))
     assert X.shape == (2, 384)
+
+
+@pytest.mark.parametrize("bad_path", ["x" * 300, "C:\\Users\\someone\\AppData\\" + "d" * 280 + "\\emb.npz"])
+def test_embedder_ignores_unusable_cache_path(monkeypatch, bad_path):
+    """A cache path that is invalid on this OS (e.g. a long Windows path read on
+    Linux raises 'File name too long') must not break prediction."""
+    monkeypatch.setattr(emb_mod, "_get_model", lambda name, device="auto": FakeModel())
+    e = SentenceEmbedder(chunk_words=10, cache_path=bad_path)
+    assert e.transform(["some essay text"]).shape == (1, 3)
+
+
+def test_strip_cache_paths_reaches_fitted_transformers(monkeypatch, tmp_path, essays):
+    """Regression: the fitted copies inside ColumnTransformer.transformers_ must lose
+    their cache path too, not just the unfitted templates (bug found on deployment)."""
+    from sklearn.linear_model import Ridge
+    from sklearn.pipeline import Pipeline
+
+    from scorepred.features import _iter_components, build_preprocessor, input_columns, strip_cache_paths
+
+    monkeypatch.setattr(emb_mod, "_get_model", lambda name, device="auto": FakeModel())
+    pipe = Pipeline([("features", build_preprocessor(True, ("embed",), dense=True)), ("model", Ridge())])
+    for obj in _iter_components(pipe):
+        if isinstance(obj, SentenceEmbedder):
+            obj.cache_path = str(tmp_path / "machine-specific.npz")
+    pipe.fit(essays[input_columns()], essays["holistic_essay_score"])
+    embedders = [o for o in _iter_components(pipe) if isinstance(o, SentenceEmbedder)]
+    assert len(embedders) >= 2                       # template + fitted copy
+    strip_cache_paths(pipe)
+    assert all(e.cache_path is None for e in embedders)
+
+
+def test_shipped_model_contains_no_cache_path():
+    from pathlib import Path
+
+    import joblib
+
+    from scorepred.features import _iter_components
+
+    path = Path(__file__).resolve().parents[1] / "models" / "final_model.joblib"
+    if not path.exists():
+        pytest.skip("final model not present")
+    model = joblib.load(path)
+    paths = [o.cache_path for o in _iter_components(model) if isinstance(o, SentenceEmbedder)]
+    assert paths and all(p is None for p in paths)
