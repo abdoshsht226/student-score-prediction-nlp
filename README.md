@@ -213,7 +213,10 @@ pytest                                  # 46 tests
 ```
 `python -m scorepred.train --sample 2000` runs a quick smoke test. Finished candidates are
 checkpointed, so an interrupted run resumes (`--fresh` ignores checkpoints; `--n-jobs` sets
-parallel workers). Everything in one go: `bash scripts/run_all.sh` or `scripts\run_all.ps1`.
+parallel workers). Everything in one go: `bash scripts/run_all.sh`, or on Windows
+`powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1` (the flag applies to that run only;
+Windows blocks local scripts by default). Experiment 4 (fine-tuning, ~2.5 h) runs only when a CUDA
+GPU is detected; set `SKIP_FINETUNE=1` to skip it.
 
 ## 15. How to launch the application
 The trained model (~1 MB) is included, so the app runs without retraining:
