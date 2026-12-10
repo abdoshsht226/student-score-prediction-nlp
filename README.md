@@ -227,9 +227,9 @@ Computer and Automatic Control Engineering):
 
 | File | Contents |
 |---|---|
-| [Student_Score_Prediction_Presentation.pptx](presentation/Student_Score_Prediction_Presentation.pptx) | 22 editable slides with detailed speaker notes |
+| [Student_Score_Prediction_Presentation.pptx](presentation/Student_Score_Prediction_Presentation.pptx) | 23 editable slides with detailed speaker notes |
 | [Student_Score_Prediction_Presentation.pdf](presentation/Student_Score_Prediction_Presentation.pdf) | PDF export of the same deck |
-| [PRESENTATION_SPEAKER_GUIDE.md](presentation/PRESENTATION_SPEAKER_GUIDE.md) | three-presenter slide assignments, scripts, transitions, timing |
+| [PRESENTATION_SPEAKER_GUIDE.md](presentation/PRESENTATION_SPEAKER_GUIDE.md) | three-presenter slide assignments, scripts, transitions, timing (summary of `team_study_materials/THREE_PERSON_PRESENTATION_PLAN.md`) |
 | [PROFESSOR_QA.md](presentation/PROFESSOR_QA.md) | 40 likely questions with answers grounded in the results |
 | [PRESENTATION_CONTENT.md](presentation/PRESENTATION_CONTENT.md) | slide-by-slide text and notes |
 
@@ -240,6 +240,25 @@ python scripts/capture_app_screenshots.py      # app must be running; uses the i
 python scripts/build_presentation.py           # -> presentation/*.pptx + PRESENTATION_CONTENT.md
 powershell -ExecutionPolicy Bypass -File scripts/export_presentation.ps1 -Pptx presentation/Student_Score_Prediction_Presentation.pptx -Pdf presentation/Student_Score_Prediction_Presentation.pdf   # needs PowerPoint
 ```
+
+### Team study materials
+[`team_study_materials/`](team_study_materials/) divides the project into three technical parts
+and gives each contributor a full study kit: a theory guide, a block-by-block code explanation,
+22 professor questions with answers, and a self-assessment.
+
+| Contributor | Part | Study kit |
+|---|---|---|
+| Abdallah Ahmed Alsheshtawy | dataset, EDA, preprocessing, splitting | [contributor_1_abdallah/](team_study_materials/contributor_1_abdallah/STUDY_GUIDE.md) |
+| Omar Gamal Albermawy | NLP pipeline and feature engineering (+ Exp. 4 transformer) | [contributor_2_omar/](team_study_materials/contributor_2_omar/STUDY_GUIDE.md) |
+| Nour Mohammed Yahia | models, training, evaluation, prediction, app | [contributor_3_nour/](team_study_materials/contributor_3_nour/STUDY_GUIDE.md) |
+
+Shared documents:
+- [COMPLETE_PROJECT_STUDY_GUIDE.md](team_study_materials/COMPLETE_PROJECT_STUDY_GUIDE.md): the
+  whole system, with one essay traced end to end;
+- [TEAM_INTEGRATION_GUIDE.md](team_study_materials/TEAM_INTEGRATION_GUIDE.md): interfaces,
+  dependencies, testing, Git workflow;
+- [THREE_PERSON_PRESENTATION_PLAN.md](team_study_materials/THREE_PERSON_PRESENTATION_PLAN.md):
+  who presents which slide.
 
 ## 15. How to launch the application
 The trained model (~1 MB) is included, so the app runs without retraining:
@@ -287,6 +306,7 @@ student-score-prediction-nlp/
 ├── models/                    # final_model.joblib + model_metadata.json
 ├── notebooks/                 # 01 EDA · 02 results (executed)
 ├── presentation/              # slides (.pptx, .pdf), speaker guide, professor Q&A
+├── team_study_materials/       # three-contributor study guides, integration guide, presentation plan
 ├── reports/
 │   ├── figures/               # EDA + evaluation figures
 │   └── results/               # CSV/JSON results (machine-readable)

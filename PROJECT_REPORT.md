@@ -235,7 +235,7 @@ one point. Reloading the saved pipeline from disk reproduces these numbers exact
 ### 5.7 Which features contribute most?
 **Permutation importance** (test set, increase in RMSE when one input column is shuffled):
 essay text **+0.971**, task +0.036, prompt +0.033, grade +0.006, ELL status +0.005,
-economic status +0.004.
+economic status +0.0045.
 
 ![Permutation](reports/figures/eval_06_permutation_importance.png)
 
