@@ -1,37 +1,42 @@
 # Presentation speaker guide
 
 **Deck:** `Student_Score_Prediction_Presentation.pptx` (22 slides, every slide has speaker notes)
-**Presenters:** Abdallah Ahmed Alsheshtawy and Omar Gamal Albermawy
-**Suggested length:** about 22 minutes plus questions (around 1 minute per slide; slides 13–16 deserve more time)
+**Presenters:** Abdallah Ahmed Alsheshtawy, Nour Mohammed Yahia and Omar Gamal Albermawy
+**Suggested length:** about 22 minutes plus questions (around 1 minute per slide; slides 13–16
+deserve more time)
 
 ## How the slides were divided
 
-The repository could not tell us who built which part: all 18 commits are under one GitHub account
-(`abdoshsht226`), and the documentation names no individual contributions. So this guide does
-**not** assign implementation credit. It only splits the *presenting* into two equal, logical
-halves:
+The repository could not tell us who built which part: all of its commits are under one GitHub
+account (`abdoshsht226`), and the documentation names no individual contributions. So this guide
+does **not** assign implementation credit. It only splits the *presenting* into three balanced,
+logical parts:
 
 | Part | Presenter | Slides | Theme | Time |
 |---|---|---|---|---|
-| 1 | **Abdallah Ahmed Alsheshtawy** | 1 (shared), 2–11 | the problem, the data and the NLP: *what goes into the model* | ≈ 11 min |
-| 2 | **Omar Gamal Albermawy** | 12–21, 22 (shared) | the system, experiments and results: *what came out and how we know it's true* | ≈ 11 min |
+| 1 | **Abdallah Ahmed Alsheshtawy** | 1 (leads), 2–7 | the problem and the data | ≈ 7 min |
+| 2 | **Nour Mohammed Yahia** | 8–14 | from text to features to models: preprocessing, NLP, models, training protocol, metrics | ≈ 8 min |
+| 3 | **Omar Gamal Albermawy** | 15–21, 22 (leads Q&A) | what the experiments found, the app, limits and conclusion | ≈ 7 min |
 
-Both presenters should rehearse the whole deck. The professor may direct any question to either
-of you, and you are presenting the project jointly.
+The order follows the story: *what problem and which data* → *how text becomes predictions* →
+*what came out and what it means*. All three should rehearse the whole deck. The professor may
+direct any question to any of you, and you are presenting the project jointly. If you prefer a
+different order, swap whole parts rather than single slides, so the hand-over lines still work.
 
 > **The speaker notes in the .pptx are the full script for each slide.** This guide summarises
-> them, adds the transitions and timing, and lists the questions to expect for each half.
+> them, adds the transitions and timing, and lists the questions to expect for each part.
 > Open *View → Notes Page* or presenter view to see the notes while rehearsing.
 
 ---
 
-## Part 1: Abdallah Ahmed Alsheshtawy (slides 1–11)
+## Part 1: Abdallah Ahmed Alsheshtawy (slides 1–7)
 
-### Slide 1: Title (shared, 30 s)
-- Abdallah introduces both presenters and the question: *can we predict a trained rater's essay
-  score from the essay plus a little student context?*
-- Omar adds one sentence on the roadmap: data → NLP → models → results → app.
-- Abdallah: "Every number you'll see comes from our saved experiment files."
+### Slide 1: Title (all three on stage, Abdallah speaks, 40 s)
+- Abdallah introduces all three presenters and the question: *can we predict a trained rater's
+  essay score from the essay plus a little student context?*
+- He previews the split: Abdallah covers the problem and the data, Nour how text becomes
+  predictions, Omar the results and the app.
+- "Every number you'll see comes from our saved experiment files."
 
 ### Slide 2: Why predict student writing performance? (1 min)
 - Traditional performance prediction uses tables (attendance, grades). Those describe the student,
@@ -68,6 +73,21 @@ of you, and you are presenting the project jointly.
 - Length vs score: ρ = 0.77, predictive but a gaming risk.
 - Prompt means range from 2.40 to 4.54, a topic confound that Experiment 3 tests.
 
+**Handover (Abdallah → Nour):**
+> "These findings shaped how we prepared the data. Nour will take you through the preprocessing
+> and the NLP pipeline."
+
+### Likely questions for Part 1 (Abdallah answers first)
+1. Why is this an NLP project and not just machine learning? → Q1 in `PROFESSOR_QA.md`
+2. Why PERSUADE 2.0 rather than the UCI student dataset? → Q2
+3. What exactly is the target, and why regression rather than classification? → Q3, Q17
+4. Isn't predicting an essay score from the essay circular? → Q4
+5. What are the weaknesses of the dataset? → Q32
+
+---
+
+## Part 2: Nour Mohammed Yahia (slides 8–14)
+
 ### Slide 8: Data preprocessing (1 min 15 s)
 - Always give the "why". The corrupted word-count column is a good story: we checked the data
   instead of trusting it.
@@ -93,24 +113,6 @@ of you, and you are presenting the project jointly.
 - Trees ran on the dense blocks only; 50,000 sparse TF-IDF columns don't suit trees.
 - DeBERTa is an extra GPU experiment with its own protocol.
 
-**Handover (Abdallah → Omar):**
-> "That's everything that goes into the system. Omar will now show how it fits together, how we
-> tested it, and what the experiments actually found."
-
-### Likely questions for Part 1 (Abdallah answers first)
-1. Why is this an NLP project and not just machine learning? → see Q1 in `PROFESSOR_QA.md`
-2. Why PERSUADE 2.0 rather than the UCI student dataset? → Q2
-3. Isn't predicting an essay score from the essay circular? → Q4
-4. What is tokenisation / lemmatisation / TF-IDF? → Q7–Q10
-5. Why did stop-word removal and lemmatisation make results worse? → Q11
-6. Why Ridge rather than plain linear regression? → Q14
-
----
-
-## Part 2: Omar Gamal Albermawy (slides 12–22)
-
-**Opening line:** "Thank you, Abdallah. Here is the complete system as one architecture."
-
 ### Slide 12: System architecture (1 min)
 - Top row left to right, then the second row right to left: the ColumnTransformer stacks
   everything, Ridge with α = 3 predicts, and the prediction is clipped and rounded to a rubric
@@ -132,6 +134,23 @@ of you, and you are presenting the project jointly.
 - RMSE was the selection metric, **chosen in advance**.
 - QWK 0.846 is the standard agreement statistic in essay scoring, and 98.9% of rounded
   predictions are within ±1 point.
+
+**Handover (Nour → Omar):**
+> "That's how we measure performance. Omar will now show what the experiments actually found."
+
+### Likely questions for Part 2 (Nour answers first)
+1. What is tokenisation / lemmatisation / TF-IDF, and how does TF-IDF work mathematically? → Q7–Q10
+2. Why did stop-word removal and lemmatisation make results worse? → Q11
+3. What are the linguistic features and the sentence embeddings? → Q12, Q13
+4. Why Ridge rather than linear regression? How do the tree models work? → Q14, Q15
+5. How did you prevent data leakage? Did you tune on the test set? → Q19, Q20
+6. Why MAE and RMSE? What does R² mean? → Q21, Q23
+
+---
+
+## Part 3: Omar Gamal Albermawy (slides 15–22)
+
+**Opening line:** "Thank you, Nour."
 
 ### Slide 15: Experimental results (2 min, the key slide)
 - Read the table as a story: baseline → context barely helps (R² 0.333) → anything with text
@@ -171,7 +190,7 @@ of you, and you are presenting the project jointly.
 - Keep the columns apart: the **left column is done** (DeBERTa, the unseen-prompt test,
   statistical tests, deployment, 50 tests); the **right column is future work**.
 
-### Slide 20: Conclusion (1 min)
+### Slide 20: Conclusion (1 min; Abdallah and Nour may each add one sentence)
 - Three numbers: R² 0.33 → 0.77; RMSE 0.555 (QWK 0.846); 0.515 with the transformer blend.
 - Five takeaways, ending on the practical value: formative feedback with a human in the loop.
 
@@ -179,27 +198,29 @@ of you, and you are presenting the project jointly.
 - Don't read them out. Point to the dataset paper, TF-IDF, Sentence-BERT/MiniLM, DeBERTaV3 and
   Page (1966).
 
-### Slide 22: Thank you / Q&A (shared)
-- Omar thanks the audience and opens questions; both stand ready.
-- **Q&A split:** Abdallah takes data, preprocessing, NLP and model questions; Omar takes protocol,
-  metrics, results, app and limitations questions. Either can add to the other's answer.
+### Slide 22: Thank you / Q&A (all three)
+- Omar thanks the audience and opens questions.
+- **Q&A split:** Abdallah takes problem, data and EDA questions; Nour takes preprocessing, NLP,
+  model, protocol and metric questions; Omar takes results, app, limitation and future-work
+  questions. Anyone can add to a colleague's answer.
 
-### Likely questions for Part 2 (Omar answers first)
-1. How did you prevent data leakage? → Q19 in `PROFESSOR_QA.md`
-2. Did you tune on the test set? → Q20
-3. Is the +0.010 gain from context real or noise? → Q25
-4. Why RMSE for selection when gradient boosting had a lower MAE? → Q22
+### Likely questions for Part 3 (Omar answers first)
+1. Which model performed best? Why not gradient boosting, which had a lower MAE? → Q24, Q22
+2. Does NLP actually improve prediction? Is the +0.010 gain from context real? → Q25
+3. Is the model biased? Can it generalise to other universities? → Q27, Q28
+4. What happens with incomplete input in the app? → Q29
 5. Why isn't the fine-tuned transformer used in the app? → Q30
-6. Is the model biased? Can it generalise to other universities? → Q27, Q28
+6. What would you improve with more time? → Q39
 
 ---
 
 ## Rehearsal checklist
-- [ ] Run through the whole deck once, timed, including the handover at slide 12.
+- [ ] Run through the whole deck once, timed, including both hand-overs (after slides 7 and 14).
 - [ ] Open the live app (`student-score-prediction-nlp.streamlit.app`) **5 minutes before**: free
       apps sleep and take about a minute to wake.
 - [ ] Have the local app ready as a backup: `streamlit run app/Home.py`.
-- [ ] Each presenter reads all of `PROFESSOR_QA.md`, not only their own half.
+- [ ] Each presenter reads all of `PROFESSOR_QA.md`, not only their own part.
 - [ ] Know where the numbers live: `reports/results/` (CSV/JSON) and the app's Model Performance
       page.
+- [ ] Agree on an honest answer to "who did which part?" (Q40) before the defence.
 - [ ] If you don't know an answer, say so and explain how you would check. Never guess a number.

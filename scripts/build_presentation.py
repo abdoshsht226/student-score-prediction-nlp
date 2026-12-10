@@ -51,7 +51,7 @@ HEAD, BODY, MATH = "Calibri", "Calibri", "Cambria Math"
 W, H = 13.333, 7.5
 TOTAL = 22
 
-AUTHORS = ["Abdallah Ahmed Alsheshtawy", "Omar Gamal Albermawy"]
+AUTHORS = ["Abdallah Ahmed Alsheshtawy", "Omar Gamal Albermawy", "Nour Mohammed Yahia"]
 REPO = "github.com/abdoshsht226/student-score-prediction-nlp"
 APP = "student-score-prediction-nlp.streamlit.app"
 
@@ -401,7 +401,7 @@ def build():
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
     prs.core_properties.title = "Student Academic Performance Prediction Using NLP and Machine Learning"
-    prs.core_properties.author = " and ".join(AUTHORS)
+    prs.core_properties.author = ", ".join(AUTHORS)
     prs.core_properties.subject = "Natural Language Processing course project, Tanta University"
 
     # 1 ---------------------------------------------------------------- title
@@ -416,11 +416,12 @@ def build():
     text(s, 0.8, 0.85, 9, 0.4, "NATURAL LANGUAGE PROCESSING  ·  COURSE PROJECT", size=14, color=TEAL, bold=True)
     text(s, 0.8, 3.65, 11.5, 0.5, "Predicting students' holistic writing scores (1–6) from their essays and context",
          size=20, color=MUTED)
-    box(s, 0.8, 4.65, 7.3, 1.5, fill=CARD)
-    text(s, 1.1, 4.8, 6.9, 1.5, [
+    box(s, 0.8, 4.5, 7.3, 1.95, fill=CARD)
+    text(s, 1.1, 4.63, 6.9, 1.8, [
         {"text": "Presented by", "size": 12, "color": TEAL, "bold": True, "after": 4},
         {"text": AUTHORS[0], "size": 20, "bold": True, "after": 2},
-        {"text": AUTHORS[1], "size": 20, "bold": True},
+        {"text": AUTHORS[1], "size": 20, "bold": True, "after": 2},
+        {"text": AUTHORS[2], "size": 20, "bold": True},
     ])
     text(s, 8.5, 4.75, 4.2, 1.6, [
         {"text": "Tanta University", "size": 18, "bold": True, "after": 4},
@@ -429,12 +430,12 @@ def build():
     record(1, "Title", ["Student Academic Performance Prediction Using Natural Language Processing and Machine Learning",
                         "Course: Natural Language Processing — Tanta University",
                         "Department of Computer and Automatic Control Engineering",
-                        f"Presented by {AUTHORS[0]} and {AUTHORS[1]}"], N1 := """
-Presenter: Abdallah, then Omar briefly.
+                        f"Presented by {AUTHORS[0]}, {AUTHORS[1]} and {AUTHORS[2]}"], N1 := """
+Presenters: all three (Abdallah leads, about 40 seconds in total).
 
-Abdallah: "Good morning. I'm Abdallah Ahmed Alsheshtawy, and this is my colleague Omar Gamal Albermawy. Our NLP project asks a simple question: can we predict how a trained rater would score a student's essay, using the essay itself and a little information about the student?"
+Abdallah: "Good morning. I'm Abdallah Ahmed Alsheshtawy, and with me are my colleagues Nour Mohammed Yahia and Omar Gamal Albermawy. Our NLP project asks a simple question: can we predict how a trained rater would score a student's essay, using the essay itself and a little information about the student?"
 
-Omar: "We'll show the full path: the data we chose and why, how we turned essays into numbers, which models we compared, what the experiments really showed, and the working app."
+Abdallah: "I'll present the problem and the data. Nour will take you through how we turn essays into numbers, the models, and how we trained and measured them. Omar will present the results, the working app, and what the model cannot do."
 
 Abdallah: "One promise up front: every number you'll see comes directly from our saved experiment files. Nothing is estimated or rounded in our favour."
 
@@ -677,7 +678,7 @@ Third observation: prompts differ a lot in difficulty, from a mean of {min(promp
 
 Mention that the app shows all eight EDA charts with explanations.
 
-Transition: "These findings shaped our preprocessing."
+Hand-over line (Abdallah to Nour): "These findings shaped how we prepared the data. Nour will take you through the preprocessing and the NLP pipeline."
 """)
     notes(s, N)
 
@@ -707,7 +708,7 @@ Transition: "These findings shaped our preprocessing."
                                      "Winsorise linguistic features at train 1st/99th percentile",
                                      "Exclude protected attributes and discourse-effectiveness labels (leakage)",
                                      "All inside one Pipeline/ColumnTransformer refitted per CV fold"], N := """
-Presenter: Abdallah.
+Presenter: Nour.
 
 Go row by row, always with the "why".
 - Aggregate: the raw file has one row per discourse element; our target is per essay, so we work at essay level.
@@ -765,7 +766,7 @@ def build_part2(prs, D, shots):
                                "Linguistic: sentence split + regex tokens → 15 features → winsorise + scale",
                                "Embeddings: 180-word chunks → frozen MiniLM → mean-pool → 384-d",
                                "Also compared: Bag-of-Words. Not used: stemming"], N := """
-Presenter: Abdallah.
+Presenter: Nour.
 
 Explain the diagram left to right. Every essay is first normalised: Unicode normalisation, curly quotes made straight, whitespace collapsed. We deliberately keep case and punctuation at this point, because mechanics such as capitalisation are part of what raters judge.
 
@@ -816,7 +817,7 @@ Transition: "How does text actually become numbers? TF-IDF as an example."
            ["tf′(t,d) = 1 + ln tf(t,d); idf(t) = ln[(1+N)/(1+df(t))] + 1; w = tf′·idf, L2-normalised",
             f"Example docs: {docs}", "Example (d1): " + "; ".join(f"{r[0]}: idf {r[3]}, weight {r[4]}" for r in rows_),
             "Linguistic (15 features); MiniLM embeddings (384-d); Combined config C stacks all blocks"], N := f"""
-Presenter: Abdallah.
+Presenter: Nour.
 
 TF-IDF in three lines. Term frequency: how often a word appears in this essay; we use the sublinear version 1 + log, so a word used 10 times doesn't count 10 times more than one used once. Inverse document frequency: rare words across the collection get high weights, common words low weights. Multiply them, then normalise each essay vector to length 1, so long and short essays are comparable.
 
@@ -847,7 +848,7 @@ Transition: "Which models learn from these features?"
         text(s, cx + 0.25, cy + 1.1, 3.4, 0.75, why, size=13.5, color=MUTED)
         text(s, cx + 0.25, cy + 1.88, 3.4, 0.4, "Tuned: " + grid, size=12, color=CYAN)
     record(11, "Machine learning models", [f"{a}: {b}. {c}. Tuned: {d}" for a, b, c, d in models], N := f"""
-Presenter: Abdallah.
+Presenter: Nour.
 
 All five scikit-learn families were tuned identically with a grid search and the same cross-validation folds.
 
@@ -861,7 +862,7 @@ Tree models can't efficiently use 50,000 sparse TF-IDF columns, so they were run
 
 The sixth card is an extra experiment: a fine-tuned DeBERTa transformer, trained on a GPU with its own protocol. We'll show its results separately and won't mix it into the main comparison.
 
-Hand-over line (Abdallah to Omar): "That's what goes into the system. Omar will now show how it all fits together and what the experiments found."
+Transition: "That's what goes into the system. Here is how it all fits together."
 """)
     notes(s, N)
 
@@ -898,9 +899,9 @@ Hand-over line (Abdallah to Omar): "That's what goes into the system. Omar will 
     record(12, "System architecture", ["Input data → Preprocessing → NLP processing → Feature extraction",
                                        "→ Feature combination (ColumnTransformer) → Ridge (α = 3) → Prediction (clip to [1, 6])",
                                        "→ Evaluation (metrics, bootstrap, importance, fairness) and Streamlit app (same pickled pipeline)"], N := """
-Presenter: Omar.
+Presenter: Nour.
 
-"Thank you, Abdallah. Here is the final system as one architecture."
+"Here is the final system as one architecture."
 
 Top row, left to right: the input is an essay plus five context fields. Preprocessing cleans, imputes, encodes and scales the context. NLP processing normalises the text, tokenises it, splits it into sentences and into chunks. Feature extraction produces the three text representations: TF-IDF, MiniLM embeddings and the 15 linguistic features.
 
@@ -950,7 +951,7 @@ Transition: "How did we train and choose this model without fooling ourselves?"
     text(s, 7.0, 4.6, 5.55, 2.2, [{"text": "LEAKAGE PREVENTION", "size": 11, "bold": True, "color": TEAL, "after": 4}] +
          [{"text": t_, "bullet": True, "size": 13.5, "after": 2} for t_ in leak])
     record(13, "Training and experimental setup", ["Protocol: " + "; ".join(protocol), "Leakage prevention: " + "; ".join(leak)], N := f"""
-Presenter: Omar.
+Presenter: Nour.
 
 The diagram: the training set, {D['final']['n_train']:,} essays, is split into five folds. In each of five rounds, one fold (cyan) validates and the other four train. Every candidate model and every hyperparameter setting is scored this way. The test set on the right, {D['final']['n_test']:,} essays, is locked away and used exactly once, for the model we selected.
 
@@ -990,7 +991,7 @@ Transition: "How do we measure 'good'?"
          f"{fin['within1_acc'] * 100:.1f}% of rounded predictions are within ±1 point.", size=13, color=MUTED)
     record(14, "Evaluation metrics", [f"{n}: {f} — {m} (final model test: {v:.3f})" for n, f, m, v in mets] +
            [f"QWK = {fin['QWK']:.3f}; within ±1 point: {fin['within1_acc'] * 100:.1f}%"], N := f"""
-Presenter: Omar.
+Presenter: Nour.
 
 Four regression metrics; for each, the formula, the intuition, and our final model's test value on the right.
 
@@ -1001,7 +1002,7 @@ Four regression metrics; for each, the formula, the intuition, and our final mod
 
 Footer: QWK, quadratic weighted kappa, measures agreement on an ordinal scale and corrects for chance. It is the standard metric in essay-scoring research, so it makes our results comparable to that literature: {fin['QWK']:.3f}. And {fin['within1_acc'] * 100:.1f}% of rounded predictions are within one point of the human score.
 
-Transition: "Now the results for every model."
+Hand-over line (Nour to Omar): "That's how we measure performance. Omar will now show what the experiments actually found."
 """)
     notes(s, N)
 
@@ -1039,7 +1040,7 @@ Transition: "Now the results for every model."
             f"blend RMSE {m4['blend']['test']['RMSE']:.3f}, R² {m4['blend']['test']['R2']:.3f}"], N := f"""
 Presenter: Omar.
 
-This is the key slide. All values are test-set metrics, except the CV RMSE column, which is what we used to choose. Read the table top to bottom as a story:
+"Thank you, Nour." This is the key slide. All values are test-set metrics, except the CV RMSE column, which is what we used to choose. Read the table top to bottom as a story:
 
 - The dummy baseline: RMSE 1.163, R² zero.
 - Context-only models (A) barely improve on it: the best, gradient boosting, reaches RMSE {bA['RMSE']:.3f} and R² {bA['R2']:.3f}. Student context alone explains about a third of the variance.
@@ -1236,7 +1237,7 @@ Transition: "To conclude."
              "Practical value: fast formative feedback, with a human in the loop and the limitations stated"]
     text(s, 0.6, 3.75, 12.1, 3.1, [{"text": c_, "bullet": True, "size": 16, "after": 8} for c_ in concl])
     record(20, "Conclusion", [f"{a}: {b}" for a, b in big] + concl, N := f"""
-Presenter: Omar (Abdallah may add one sentence).
+Presenter: Omar (Abdallah and Nour may each add one sentence).
 
 Summarise with the three numbers:
 - Student context alone explains about a third of the score variance (R² {bA['R2']:.2f}); adding NLP features raises it to {bC['R2']:.2f}.
@@ -1295,30 +1296,35 @@ Transition: "Thank you."
     r = p.add_run(); r.text = "Thank you"
     r.font.size, r.font.bold, r.font.color.rgb, r.font.name = Pt(54), True, WHITE, HEAD
     text(s, 0.8, 2.85, 11, 0.6, "Questions and discussion", size=26, color=TEAL)
-    box(s, 0.8, 4.0, 5.6, 1.45, fill=CARD)
-    text(s, 1.1, 4.15, 5.2, 1.5, [{"text": "Presented by", "size": 12, "bold": True, "color": TEAL, "after": 4},
+    box(s, 0.8, 4.0, 5.6, 1.85, fill=CARD)
+    text(s, 1.1, 4.13, 5.2, 1.7, [{"text": "Presented by", "size": 12, "bold": True, "color": TEAL, "after": 4},
                                   {"text": AUTHORS[0], "size": 19, "bold": True, "after": 2},
-                                  {"text": AUTHORS[1], "size": 19, "bold": True}])
-    box(s, 6.75, 4.0, 5.75, 1.45, fill=CARD)
+                                  {"text": AUTHORS[1], "size": 19, "bold": True, "after": 2},
+                                  {"text": AUTHORS[2], "size": 19, "bold": True}])
+    box(s, 6.75, 4.0, 5.75, 1.85, fill=CARD)
     text(s, 7.05, 4.15, 5.35, 1.5, [{"text": "Explore the project", "size": 12, "bold": True, "color": TEAL, "after": 4},
                                     {"runs": [("Live app  ", {"bold": True}), (APP, {"color": MUTED})], "size": 15, "after": 4},
                                     {"runs": [("Code  ", {"bold": True}), (REPO, {"color": MUTED})], "size": 15}])
     text(s, 0.8, 6.4, 11.5, 0.4, "Natural Language Processing  ·  Department of Computer and Automatic Control Engineering  ·  Tanta University",
          size=12, color=MUTED)
-    record(22, "Thank you / Q&A", ["Thank you — Questions and discussion", f"{AUTHORS[0]} · {AUTHORS[1]}",
+    record(22, "Thank you / Q&A", ["Thank you — Questions and discussion", " · ".join(AUTHORS),
                                    f"Live app: https://{APP}", f"Code: https://{REPO}"], N := """
-Presenters: both.
+Presenters: all three.
 
 Omar: "Thank you for your attention. We're happy to take questions."
 
-Agree in advance who answers what, following the speaker guide: Abdallah takes questions on the data, preprocessing, NLP techniques and models (slides 2–11); Omar takes questions on the training protocol, metrics, results, the app and limitations (slides 12–20). Either of you can add to the other's answer.
+Agree in advance who answers what, following the speaker guide:
+- Abdallah: the problem, the dataset and the EDA (slides 2–7).
+- Nour: preprocessing, NLP techniques, models, the training protocol and metrics (slides 8–14).
+- Omar: results, the app, limitations and future work (slides 15–20).
+Anyone can add to a colleague's answer.
 
 Tips for Q&A:
 - If a question is about a number, open reports/results/ or the app's Model Performance page rather than guessing.
 - If you don't know, say so and explain how you would find out. That is better than inventing an answer.
 - Keep the live app open in a browser tab, already awake.
 
-PROFESSOR_QA.md in the presentation folder has more than 30 prepared questions and answers.
+PROFESSOR_QA.md in the presentation folder has 40 prepared questions and answers.
 """)
     notes(s, N)
     return prs

@@ -222,14 +222,14 @@ GPU is detected; set `SKIP_FINETUNE=1` to skip it.
 
 ### Presentation
 The [`presentation/`](presentation/) folder holds the course presentation by Abdallah Ahmed
-Alsheshtawy and Omar Gamal Albermawy (Tanta University, Department of Computer and Automatic
-Control Engineering):
+Alsheshtawy, Omar Gamal Albermawy and Nour Mohammed Yahia (Tanta University, Department of
+Computer and Automatic Control Engineering):
 
 | File | Contents |
 |---|---|
 | [Student_Score_Prediction_Presentation.pptx](presentation/Student_Score_Prediction_Presentation.pptx) | 22 editable slides with detailed speaker notes |
 | [Student_Score_Prediction_Presentation.pdf](presentation/Student_Score_Prediction_Presentation.pdf) | PDF export of the same deck |
-| [PRESENTATION_SPEAKER_GUIDE.md](presentation/PRESENTATION_SPEAKER_GUIDE.md) | slide assignments, scripts, transitions, timing |
+| [PRESENTATION_SPEAKER_GUIDE.md](presentation/PRESENTATION_SPEAKER_GUIDE.md) | three-presenter slide assignments, scripts, transitions, timing |
 | [PROFESSOR_QA.md](presentation/PROFESSOR_QA.md) | 40 likely questions with answers grounded in the results |
 | [PRESENTATION_CONTENT.md](presentation/PRESENTATION_CONTENT.md) | slide-by-slide text and notes |
 
