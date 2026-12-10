@@ -35,7 +35,8 @@ def test_final_model_reproduces_reported_test_metrics():
 def test_streamlit_pages_start_and_predict():
     from streamlit.testing.v1 import AppTest
 
-    for page in ["Home.py", "pages/2_Model_Performance.py", "pages/3_About_the_Project.py"]:
+    for page in ["Home.py", "pages/2_Data_Exploration.py", "pages/3_Model_Performance.py",
+                 "pages/4_About_the_Project.py"]:
         at = AppTest.from_file(str(ROOT / "app" / page), default_timeout=120).run()
         assert not at.exception, f"{page}: {at.exception}"
 

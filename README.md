@@ -23,7 +23,7 @@ This university NLP project builds an end-to-end, reproducible system that:
 3. trains and tunes baseline, linear, tree-ensemble and NLP-based regressors;
 4. measures how much NLP adds beyond traditional student features;
 5. explains predictions, analyses errors and audits fairness;
-6. serves predictions through a four-page **Streamlit** application.
+6. serves predictions and all analysis charts through a five-page **Streamlit** application.
 
 ## 2. Problem statement
 Given a student's essay and the information known about the student before grading (grade,
@@ -224,7 +224,8 @@ The trained model (~1 MB) is included, so the app runs without retraining:
 streamlit run app/Home.py
 ```
 Pages: **Home** (problem & workflow) · **Student Prediction** (form, validated inputs, score +
-interpretation) · **Model Performance** (tables, charts, errors, fairness) · **About the Project**.
+interpretation) · **Data Exploration** (all 8 EDA charts with interpretations) · **Model Performance**
+(tables, charts, errors, fairness, fine-tuned transformer) · **About the Project**.
 The first prediction downloads the MiniLM encoder (~90 MB) from Hugging Face.
 
 Command-line prediction:
@@ -256,7 +257,7 @@ student-score-prediction-nlp/
 │   ├── Home.py                #   page 1 (entry point)
 │   ├── common.py              #   shared, cached model loading
 │   ├── requirements.txt       #   lean runtime deps for Streamlit Cloud (CPU-only PyTorch)
-│   └── pages/                 #   2 Prediction · 3 Performance · 4 About
+│   └── pages/                 #   Prediction · Data Exploration · Performance · About
 ├── config/config.yaml         # seeds, paths, feature lists, hyper-parameters
 ├── data/README.md             # data is downloaded here (git-ignored)
 ├── models/                    # final_model.joblib + model_metadata.json
