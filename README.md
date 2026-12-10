@@ -232,12 +232,30 @@ Command-line prediction:
 python -m scorepred.predict --text-file my_essay.txt --grade 10 --task Independent --prompt "Distance learning"
 ```
 
+### Deploying online (Streamlit Community Cloud, free)
+The repository is ready to deploy as is. `app/requirements.txt` is a lean runtime file with
+CPU-only PyTorch, which Community Cloud uses in preference to the root `requirements.txt`.
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with the GitHub account that owns
+   the repository.
+2. **Create app** → *Deploy a public app from GitHub*. Set the repository to
+   `abdoshsht226/student-score-prediction-nlp`, the branch to `main` and the main file path to
+   `app/Home.py`.
+3. Under **Advanced settings**, choose **Python 3.12**.
+4. Click **Deploy**. The first build takes a few minutes, and the first prediction downloads the
+   MiniLM encoder (~90 MB).
+
+Notes: the deployed app uses the Ridge model, not the GPU-only fine-tuned transformer. Free apps
+go to sleep when unused and take about a minute to wake. A public app is visible to anyone with
+the link, and text typed into it is processed on Streamlit's servers, so don't paste essays that
+contain personal information.
+
 ## 16. Repository structure
 ```
 student-score-prediction-nlp/
 ├── app/                       # Streamlit application
 │   ├── Home.py                #   page 1 (entry point)
 │   ├── common.py              #   shared, cached model loading
+│   ├── requirements.txt       #   lean runtime deps for Streamlit Cloud (CPU-only PyTorch)
 │   └── pages/                 #   2 Prediction · 3 Performance · 4 About
 ├── config/config.yaml         # seeds, paths, feature lists, hyper-parameters
 ├── data/README.md             # data is downloaded here (git-ignored)

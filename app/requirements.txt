@@ -1,0 +1,27 @@
+# Runtime dependencies for deploying the app on Streamlit Community Cloud.
+#
+# Community Cloud uses the requirements file next to the entrypoint
+# (app/Home.py) in preference to the one in the repository root, so this
+# lean file is used there; the root requirements.txt stays the full
+# development/training environment.
+#
+# Differences from the root file:
+#  * CPU-only PyTorch: the default Linux wheel pulls several GB of CUDA
+#    libraries, which the (GPU-less) cloud machine cannot use or hold.
+#  * No training-only packages (dataset download, DeBERTa tokenizer,
+#    notebooks, tests).
+# Versions match the root file: the saved model is a scikit-learn pickle and
+# must be loaded with the same scikit-learn version.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+PyYAML==6.0.4
+nltk==3.10.4
+transformers==5.27.0
+sentence-transformers==6.3.0
+matplotlib==3.11.2
+streamlit==1.68.0
