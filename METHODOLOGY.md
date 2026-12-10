@@ -103,8 +103,8 @@ penalty does the same job more smoothly.
   correspond to higher-quality writing.
 
 **Why not more techniques?** Word2Vec/GloVe averages are dominated by sentence embeddings for
-document-level semantics; fine-tuning a transformer (e.g. DeBERTa) is the state of the art for
-automated essay scoring but needs a GPU and many hours — listed as future work. Stemming was
+document-level semantics; fine-tuning a transformer is the state of the art for automated essay scoring and is
+tested separately in Experiment 4 (GPU). Stemming was
 not added alongside lemmatisation because they address the same issue.
 
 ### 4.3 Leakage note on embeddings
@@ -149,6 +149,28 @@ Random CV mixes essays of the same prompt in train and validation folds, so a mo
 memorise prompt-specific vocabulary. For the best model of each configuration we also run
 **GroupKFold(5) by prompt** on the training set: the validation prompts are never seen in
 training. A large gap would show the model is learning topic rather than writing quality.
+
+### Experiment 4 – Does fine-tuning a transformer beat frozen features? (GPU)
+`python -m scorepred.finetune` fine-tunes `microsoft/deberta-v3-small` end-to-end:
+
+* **Architecture:** encoder → attention-masked mean pooling over tokens → linear head → one
+  score; MSE loss. The head's bias starts at the mean training score.
+* **Intuition:** unlike TF-IDF (word counts, no order) and frozen MiniLM (general-purpose
+  meaning), back-propagating the scoring error through every encoder layer lets the model learn
+  representations of *what raters reward*: organisation, argument development, word order and
+  grammar in context. DeBERTa's disentangled attention encodes content and relative position
+  separately, which suits long, structured texts.
+* **Input:** up to 1,024 tokens (97 % of essays fit). Batches group essays of similar length
+  to minimise padding.
+* **Protocol:** same train/test split. Fold 0 of the same seeded 5-fold CV is held out of the
+  training set as a **validation fold**, used to pick the checkpoint (evaluated every half epoch)
+  and the blend weight with the Ridge model (refitted without that fold). Hyperparameters were
+  fixed in advance (`config.yaml → finetune`). The test set is predicted once.
+* **Fitting a 6 GB GPU:** bf16 mixed precision with fp32 master weights (fp16 weights make
+  Adam's ε underflow and produce NaN), a frozen word-embedding table (98M of 141M parameters)
+  and gradient checkpointing; dropout off, as is common for transformer regression.
+* **Limits of the comparison:** one seed and one validation fold, rather than 5-fold CV, because
+  of the ~2.5 h cost per run; the transformer trains on 80 % of the data Ridge sees.
 
 ### Model selection and test protocol
 1. Selection criterion: **lowest mean 5-fold CV RMSE** in Experiment 2 (RMSE penalises large

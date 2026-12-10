@@ -13,7 +13,7 @@ lemmatised TF-IDF, hand-crafted linguistic features and pretrained MiniLM senten
 and five regression model families across three feature configurations: tabular context only,
 text only, and combined. All preprocessing lives in scikit-learn pipelines fitted on training
 folds only; models are selected by 5-fold cross-validation and evaluated once on a held-out test
-set of 3,119 essays. Text features dominate: the best text-only model (Ridge on TF-IDF + linguistic features) reaches a test RMSE of 0.565 (R² 0.764) versus 0.950 (R² 0.333) for the best tabular-only model and 1.163 for the mean baseline. Adding student context to text gives a small but statistically reliable improvement (ΔRMSE −0.010, 95 % bootstrap CI [−0.014, −0.005]). The final model, Ridge regression on tabular + TF-IDF + MiniLM + linguistic features selected by cross-validation, achieves test MAE 0.436, RMSE 0.555, R² 0.773 and quadratic weighted kappa 0.846. Error rises by about 15 % on prompts unseen in training, extreme scores are pulled toward the mean, and errors are similar across demographic groups.
+set of 3,119 essays. Text features dominate: the best text-only model (Ridge on TF-IDF + linguistic features) reaches a test RMSE of 0.565 (R² 0.764) versus 0.950 (R² 0.333) for the best tabular-only model and 1.163 for the mean baseline. Adding student context to text gives a small but statistically reliable improvement (ΔRMSE −0.010, 95 % bootstrap CI [−0.014, −0.005]). The final model, Ridge regression on tabular + TF-IDF + MiniLM + linguistic features selected by cross-validation, achieves test MAE 0.436, RMSE 0.555, R² 0.773 and quadratic weighted kappa 0.846. Error rises by about 15 % on prompts unseen in training, extreme scores are pulled toward the mean, and errors are similar across demographic groups. In an additional experiment, fine-tuning DeBERTa-v3-small end-to-end on a laptop GPU lowers test RMSE to 0.524 (R² 0.797, QWK 0.862), and a blend of the transformer with the Ridge model reaches 0.515 (R² 0.804); both gains over Ridge are statistically reliable.
 
 ## 1. Introduction
 
@@ -262,6 +262,59 @@ few essays for reliable conclusions.
 
 ![Fairness](reports/figures/eval_05_fairness.png)
 
+### 5.9 Experiment 4 — fine-tuning a transformer on the GPU
+**Setup.** `microsoft/deberta-v3-small` (He et al., 2021) with attention-masked mean pooling and a
+linear regression head, trained end-to-end with MSE loss (`src/scorepred/finetune.py`). Essays are
+tokenised up to 1,024 tokens (434 of 15,593 essays, 2.8 %, are truncated). Training used the same
+train/test split as experiments 1–3. Fold 0 of the same seeded 5-fold CV (2,495 essays) was held
+out as a validation set; the model trained on the remaining 9,979 essays. Hyperparameters were
+fixed in advance (AdamW, learning rate 2e-5 for the encoder and 5e-4 for the head, linear warm-up
+and decay, effective batch 8, 3 epochs, dropout off, bf16 mixed precision). A grid search was out
+of budget at about 2.5 h per run. The checkpoint with the lowest validation RMSE (evaluated every
+half epoch) was kept. The blend weight w in w·transformer + (1−w)·Ridge was chosen on the same
+validation fold, where the Ridge partner was refitted without that fold. The test set was
+predicted once.
+
+To fit a 6 GB RTX 3050, the 98M-parameter word-embedding table was frozen (42.9M trainable
+parameters) and gradient checkpointing was used; peak GPU memory was 4.0 GB and training took
+145 min. One engineering issue is worth recording: the installed `transformers` release loads
+DeBERTa's weights in float16, and Adam's ε = 1e-8 underflows to zero in float16, so the first
+update produced NaN. Loading float32 master weights (with bf16 autocast for the forward pass)
+fixed it, and a unit test guards against it.
+
+**Results.**
+
+| Model (test set, n = 3,119) | Trained on | Val. RMSE | MAE | MSE | RMSE | R² | QWK |
+|---|---|---|---|---|---|---|---|
+| Ridge C (selected by CV, deployed in the app) | 12,474 essays | 0.556 | 0.436 | 0.308 | 0.555 | 0.773 | 0.846 |
+| Fine-tuned DeBERTa-v3-small | 9,979 essays | 0.518 | 0.415 | 0.275 | 0.524 | 0.797 | 0.862 |
+| **Blend 0.75 × DeBERTa + 0.25 × Ridge** | — | **0.512** | **0.408** | **0.265** | **0.515** | **0.804** | **0.862** |
+
+Validation RMSE by half epoch: 0.634, 0.555, 0.619, 0.529, 0.529, **0.518** (selected, epoch 3).
+Paired bootstrap on the test set (2,000 resamples): transformer − Ridge ΔRMSE −0.031 [−0.042,
+−0.020]; blend − Ridge −0.040 [−0.048, −0.031].
+
+| True score | n | Ridge mean error | DeBERTa mean error | Blend mean error |
+|---|---|---|---|---|
+| 1 | 122 | +0.75 | +0.60 | +0.63 |
+| 2 | 644 | +0.28 | +0.22 | +0.23 |
+| 3 | 989 | +0.10 | +0.01 | +0.03 |
+| 4 | 839 | −0.13 | −0.16 | −0.15 |
+| 5 | 416 | −0.32 | −0.25 | −0.27 |
+| 6 | 109 | −0.63 | −0.52 | −0.55 |
+
+**Interpretation.** A transformer that reads the whole essay in order and adapts all of its
+encoder layers to the scoring task captures more than bag-of-n-grams and frozen chunk embeddings,
+even with 20 % less training data. Its errors are only partly shared with Ridge, so blending
+helps. The validation fold, not the test set, gave a 0.75 weight to the transformer. Extreme
+scores are still pulled toward the mean, which is an MSE-loss and class-imbalance effect rather
+than a representation one. **Caveats:** one random seed and one validation fold, so run-to-run
+variance is not estimated. The best checkpoint was the last one, so more epochs might help
+further. Experiment 3 (unseen prompts) and the fairness audit were not repeated for the
+transformer. The Ridge model stays the deployed model because it is about 1 MB, runs on any CPU
+and can be explained with coefficients, whereas the transformer is 565 MB, needs a GPU to be
+practical and is a black box.
+
 ## 6. Discussion
 
 ### 6.1 Hypotheses
@@ -297,14 +350,17 @@ when available. Ridge inference for a single essay takes well under a second.
 4. **Generalisation:** ~15 % higher error on unseen prompts; untested on other rubrics, countries,
    grade bands or non-argumentative genres.
 5. **Confounding:** grade, prompt and data provider (state) are entangled in the corpus.
-6. **Frozen embeddings:** MiniLM was not fine-tuned for scoring; chunk averaging loses order.
+6. **Frozen embeddings in the deployed model:** the Ridge model uses MiniLM as a frozen feature
+   extractor. The fine-tuned DeBERTa (experiment 4) is more accurate but is evaluated with one
+   seed and one validation fold, and is too large for the app.
 7. **Label noise:** human scores have rater disagreement; the model cannot exceed rater
    reliability, and we only have one score per essay.
 8. **Fairness:** small groups have uncertain estimates; slight over-prediction for ELL students.
 9. **Not for high-stakes use** without human oversight.
 
 ## 8. Future work
-* Fine-tune a transformer (e.g. DeBERTa-v3) end-to-end for regression, on the GPU.
+* Extend experiment 4: DeBERTa-v3-base/large, more epochs, several seeds and a 5-fold ensemble of
+  fine-tuned models (each ~2.5 h on the RTX 3050), plus the prompt-holdout and fairness analyses.
 * Ordinal regression or class-balanced losses to reduce regression to the mean.
 * Prompt-independent features (argument structure from the PERSUADE discourse annotations used as
   an *auxiliary* training task, not as inputs).
@@ -315,7 +371,8 @@ when available. Ridge inference for a single essay takes well under a second.
 ## 9. Conclusion
 NLP is what makes student writing-score prediction work: text features raise R² from 0.33 to
 0.76, and combining them with student context gives a small but statistically reliable further
-gain (final test RMSE 0.555, R² 0.773, QWK 0.846). Simple, well-regularised linear models on
+gain (final test RMSE 0.555, R² 0.773, QWK 0.846). Fine-tuning a transformer end-to-end on a GPU
+improves this further (RMSE 0.524; blended with Ridge 0.515, R² 0.804). Simple, well-regularised linear models on
 TF-IDF and interpretable linguistic features are as accurate as tree ensembles and faster.
 Remaining weaknesses are regression to the mean and partial dependence on prompt-specific
 vocabulary.
@@ -336,6 +393,8 @@ vocabulary.
   of Statistics, 29*(5), 1189–1232. https://doi.org/10.1214/aos/1013203451
 * Guiraud, P. (1954). *Les caractères statistiques du vocabulaire*. Presses Universitaires de
   France.
+* He, P., Gao, J., & Chen, W. (2021). DeBERTaV3: Improving DeBERTa using ELECTRA-style
+  pre-training with gradient-disentangled embedding sharing. *arXiv:2111.09543*.
 * Hoerl, A. E., & Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal
   problems. *Technometrics, 12*(1), 55–67.
 * Kuzilek, J., Hlosta, M., & Zdrahal, Z. (2017). Open University Learning Analytics dataset.

@@ -4,11 +4,13 @@ Predicting students' **holistic writing scores (1–6)** from their essays and c
 information, using NLP (TF-IDF, linguistic features, transformer sentence embeddings) and
 machine-learning regression. Built on the public **PERSUADE 2.0** corpus of 15,593 essays.
 
-![Python](https://img.shields.io/badge/python-3.12-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![tests](https://img.shields.io/badge/tests-35%20passed-brightgreen) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
+![Python](https://img.shields.io/badge/python-3.12-blue) ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-orange) ![Streamlit](https://img.shields.io/badge/app-Streamlit-red) ![tests](https://img.shields.io/badge/tests-46%20passed-brightgreen) ![license](https://img.shields.io/badge/code-MIT-lightgrey)
 
 | Final model (held-out test set, n = 3,119) | MAE | RMSE | R² | QWK |
 |---|---|---|---|---|
 | Ridge on tabular + TF-IDF + MiniLM + linguistic features | **0.436** | **0.555** | **0.773** | **0.846** |
+| *Experiment 4 (GPU):* fine-tuned DeBERTa-v3-small | 0.415 | 0.524 | 0.797 | 0.862 |
+| *Experiment 4 (GPU):* blend 0.75 × DeBERTa + 0.25 × Ridge | 0.408 | 0.515 | 0.804 | 0.862 |
 | Best tabular-only model (no NLP) | 0.746 | 0.950 | 0.333 | 0.501 |
 | Mean baseline | 0.970 | 1.163 | 0.000 | 0.000 |
 
@@ -155,6 +157,27 @@ and `reports/results/exp2_results.csv`.
 * Errors: regression to the mean (true 1s over-predicted by 0.75, true 6s under-predicted by 0.63).
 * Fairness: MAE 0.42–0.48 across groups; no group systematically under-scored.
 
+**Experiment 4 – fine-tuning a transformer on the GPU.** DeBERTa-v3-small (encoder + mean pooling +
+linear head, MSE loss, up to 1,024 tokens) was fine-tuned end-to-end for 3 epochs on an RTX 3050
+(145 min). The checkpoint and the blend weight were chosen on a validation fold carved out of the
+training set; the test set was used once.
+
+| Model (test set, n = 3,119) | Trained on | Val. RMSE | MAE | MSE | RMSE | R² | QWK |
+|---|---|---|---|---|---|---|---|
+| Ridge C (selected by CV, deployed in the app) | 12,474 essays | 0.556 | 0.436 | 0.308 | 0.555 | 0.773 | 0.846 |
+| Fine-tuned DeBERTa-v3-small | 9,979 essays | 0.518 | 0.415 | 0.275 | 0.524 | 0.797 | 0.862 |
+| **Blend 0.75 × DeBERTa + 0.25 × Ridge** | — | **0.512** | **0.408** | **0.265** | **0.515** | **0.804** | **0.862** |
+
+* Fine-tuning beats the frozen-feature Ridge model: ΔRMSE −0.031 (95 % CI [−0.042, −0.020]), even
+  though it saw 20 % fewer training essays. Blending adds a further gain: ΔRMSE vs Ridge −0.040
+  (95 % CI [−0.048, −0.031]).
+* It reduces, but does not remove, regression to the mean (true 1s: +0.60 vs +0.75; true 6s:
+  −0.52 vs −0.63).
+* The app keeps the Ridge model: ~1 MB, CPU-only and explainable, versus a 565 MB transformer that
+  needs a GPU to be practical.
+
+![Fine-tuning](reports/figures/eval_09_transformer_finetuning.png)
+
 Full discussion: [PROJECT_REPORT.md](PROJECT_REPORT.md) · notebook:
 [02_experiments_and_results.ipynb](notebooks/02_experiments_and_results.ipynb).
 
@@ -185,7 +208,8 @@ python -m scorepred.eda                 # EDA figures -> reports/figures/eda_*.p
 python scripts/precompute_embeddings.py # optional: MiniLM cache (~1.5 min GPU / ~17 min CPU)
 python -m scorepred.train               # experiments 1-3, saves models/final_model.joblib (~45 min)
 python -m scorepred.evaluate            # evaluation figures + reports/results/*
-pytest                                  # 35 tests
+python -m scorepred.finetune            # experiment 4: fine-tune DeBERTa-v3-small (CUDA GPU, ~2.5 h on RTX 3050)
+pytest                                  # 46 tests
 ```
 `python -m scorepred.train --sample 2000` runs a quick smoke test. Finished candidates are
 checkpointed, so an interrupted run resumes (`--fresh` ignores checkpoints; `--n-jobs` sets
@@ -225,8 +249,9 @@ student-score-prediction-nlp/
 │   ├── nlp/text_cleaning.py, linguistic_features.py, embeddings.py
 │   ├── features.py  models.py  metrics.py
 │   ├── train.py  evaluate.py  eda.py  predict.py
+│   ├── finetune.py            #   experiment 4: transformer fine-tuning (GPU)
 │   ├── plotting.py  config.py
-├── tests/                     # pytest suite (35 tests)
+├── tests/                     # pytest suite (46 tests)
 ├── DATASET.md  METHODOLOGY.md  PROJECT_REPORT.md  MODEL_CARD.md  DEFENSE_GUIDE.md
 ├── CONTRIBUTING.md  LICENSE  requirements.txt  pyproject.toml
 ```
@@ -234,20 +259,24 @@ student-score-prediction-nlp/
 ## 17. Limitations
 Writing score ≠ overall academic performance · length/prompt shortcuts · regression to the mean
 at scores 1 and 6 · ~15 % higher error on unseen prompts · grade/prompt/state confounding ·
-frozen (not fine-tuned) embeddings · single human score per essay (label noise) · small
+the deployed Ridge uses frozen embeddings (the better fine-tuned transformer is 565 MB and GPU-bound;
+one seed, one validation fold) · single human score per essay (label noise) · small
 demographic groups · not for high-stakes use. See [MODEL_CARD.md](MODEL_CARD.md).
 
 ## 18. Future improvements
-Fine-tune a transformer on GPU · ordinal / class-balanced losses · prompt-independent
+Larger transformers (DeBERTa-v3-base/large), more epochs and k-fold ensembles of the fine-tuned
+model · ordinal / class-balanced losses · prompt-independent
 argument-structure features · external validation on the PERSUADE 2.0 test release · conformal
 prediction intervals · feature-level feedback for students.
 
 ## 19. Tests
-`pytest -m "not slow"` (32 fast unit tests, synthetic fixtures, no dataset needed) and `pytest`
-(35 tests incl. real MiniLM, reproduction of reported test metrics and Streamlit page tests).
+`pytest -m "not slow"` (43 fast unit tests, synthetic fixtures, no dataset needed) and `pytest`
+(46 tests incl. real MiniLM, reproduction of reported test metrics and Streamlit page tests).
 Covered: data loading/cleaning, text processing, linguistic features, leakage, lower-casing
 regression, split reproducibility, training, save/load round-trip, train-vs-inference
-consistency, input validation, embedding caching, app start-up and end-to-end prediction.
+consistency, input validation, embedding caching, app start-up and end-to-end prediction, and the
+fine-tuning mechanics (length-grouped batching, padding-invariant pooling, fp32 master weights,
+frozen embeddings, best-checkpoint restore, validation fold, blend weight).
 
 ## 20. References
 * Crossley, S. A., et al. (2024). A large-scale corpus for assessing written argumentation:

@@ -72,3 +72,11 @@ Full table: `reports/results/fairness_audit.csv`.
 * Report the prediction with its uncertainty (≈ ± 0.55 points) and the rubric description.
 * Keep a human in the loop. Re-validate before any new deployment context.
 * Re-train if scikit-learn is upgraded (pickles are version-specific).
+
+## Related research model (not deployed)
+Experiment 4 fine-tuned **DeBERTa-v3-small** end-to-end on an RTX 3050 GPU (145 min). On the same
+test set it reaches MAE 0.415, RMSE 0.524, R² 0.797, QWK 0.862; blended 0.75/0.25 with this Ridge
+model, RMSE 0.515 and R² 0.804. It is not the deployed model: 565 MB of weights (not in the
+repository), practical only with a GPU, and harder to explain. It was evaluated with one seed
+and one validation fold, and its prompt-holdout and fairness behaviour were not audited. See
+[PROJECT_REPORT.md §5.9](PROJECT_REPORT.md#59-experiment-4--fine-tuning-a-transformer-on-the-gpu).

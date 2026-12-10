@@ -13,8 +13,10 @@ and prepared answers to likely questions. Every number here comes from `reports/
 > alone explains a third of the variance (R² 0.33). Adding NLP features raises it to 0.77. The final
 > model is a Ridge regression on TF-IDF n-grams, MiniLM sentence embeddings, 15 linguistic features
 > and the student context. On a held-out test set it is off by 0.44 points on average, with QWK
-> 0.85. Context adds a small but statistically significant gain on top of text. The main weaknesses
-> are regression to the mean and partial reliance on prompt-specific vocabulary."
+> 0.85. Context adds a small but statistically significant gain on top of text. Fine-tuning a
+> DeBERTa transformer end-to-end on my laptop GPU improves this further, to RMSE 0.524, or 0.515
+> blended with Ridge (R² 0.80). The main weaknesses are regression to the mean and partial
+> reliance on prompt-specific vocabulary."
 
 ## 2. Problem statement and why NLP is relevant
 * **Problem:** predict a human rater's holistic essay score (regression, target 1–6).
@@ -96,6 +98,8 @@ enter the TF-IDF vocabulary.
 4. The final model is chosen by the lowest mean CV RMSE, then evaluated once on the test set.
 5. A paired bootstrap (2,000 resamples) gives confidence intervals for differences between
    configurations.
+6. Experiment 4 fine-tunes DeBERTa-v3-small on the GPU. A validation fold carved out of the
+   training set picks the checkpoint and the blend weight with Ridge; the test set is used once.
 
 ## 8. Metrics and how to read the results
 | Metric | Final model | Meaning |
@@ -130,7 +134,8 @@ Bootstrap: B vs A −0.385 [−0.408, −0.363]. C vs B −0.010 [−0.014, −0
 3. Extreme scores are predicted poorly.
 4. The model is tied to these 15 prompts, this rubric and U.S. grades 6–12.
 5. Grade, prompt and state are confounded in the data.
-6. MiniLM was not fine-tuned. Fine-tuning a transformer on GPU is the obvious next step.
+6. The fine-tuned transformer (Experiment 4) was run once (one seed, one validation fold), and
+   the deployed app uses the smaller Ridge model.
 7. There is one human score per essay, so label noise caps achievable accuracy.
 8. Associations are correlational, not causal.
 
@@ -217,11 +222,26 @@ Not necessarily. Length correlates with development of ideas (ρ = 0.77), but wr
 better content wouldn't make an essay better. The model can be gamed this way, which is why it
 must not be used for grading.
 
-**Q15. Why not fine-tune BERT/DeBERTa?**
-It's the state of the art for essay scoring, but it needs a GPU and hours of training per run,
-and proper CV would multiply that. I prioritised a rigorous comparison of interpretable
-representations under a strict protocol. The code already runs the transformer encoder on GPU
-(95 s vs 1,031 s on CPU for all essays), and fine-tuning is the first item in future work.
+**Q15. Did you try fine-tuning a transformer like BERT/DeBERTa?**
+Yes, in Experiment 4. I fine-tuned DeBERTa-v3-small end-to-end on my RTX 3050 GPU (145 min, up
+to 1,024 tokens). Test RMSE fell from 0.555 to 0.524 (R² 0.797, QWK 0.862), and a blend with
+Ridge reached 0.515 (R² 0.804). Both bootstrap CIs exclude zero. The checkpoint and blend weight
+were chosen on a validation fold of the training set, never the test set. Why it helps: it reads
+the essay in order and adapts every layer to the scoring task, while TF-IDF ignores order and
+MiniLM was frozen. Why it isn't the app's model: it's 565 MB and needs a GPU, while Ridge is
+1 MB, runs on any CPU and is explainable. Honest caveats: one seed, one validation fold, and no
+hyperparameter search (each run costs ~2.5 h).
+
+**Q15b. Why did you get NaN losses at first?**
+The installed `transformers` release loaded DeBERTa's weights in float16. Adam divides by
+√v + ε with ε = 1e-8, which rounds to zero in float16, so the first update divided by zero.
+The fix is standard mixed precision: fp32 master weights, with bf16 autocast for speed. A unit
+test now checks that the weights are float32.
+
+**Q15c. Isn't comparing one validation fold against 5-fold CV unfair?**
+It's a weaker estimate, and I say so. Two things support the result: the Ridge model scores
+0.556 on the same validation fold, matching its CV mean of 0.560, so the fold isn't unusually
+easy; and the test-set bootstrap CI for the improvement, [−0.042, −0.020], excludes zero.
 
 **Q16. How would you use this responsibly?**
 As formative feedback for students and teachers, with the uncertainty (±0.55) and rubric meaning
