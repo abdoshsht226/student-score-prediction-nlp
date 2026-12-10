@@ -17,7 +17,7 @@ Presenters: all three (Abdallah leads, about 40 seconds in total).
 
 Abdallah: "Good morning. I'm Abdallah Ahmed Alsheshtawy, and with me are my colleagues Nour Mohammed Yahia and Omar Gamal Albermawy. Our NLP project asks a simple question: can we predict how a trained rater would score a student's essay, using the essay itself and a little information about the student?"
 
-Abdallah: "I'll present the problem and the data. Nour will take you through how we turn essays into numbers, the models, and how we trained and measured them. Omar will present the results, the working app, and what the model cannot do."
+Abdallah: "I'll present the problem, the data and how we prepared it. Omar will show how we turn essays into numbers. Nour will present the models, how we trained and evaluated them, the results and the working app. Omar will then close with the limitations and our conclusions."
 
 Abdallah: "One promise up front: every number you'll see comes directly from our saved experiment files. Nothing is estimated or rounded in our favour."
 
@@ -176,7 +176,7 @@ Third observation: prompts differ a lot in difficulty, from a mean of 2.40 to 4.
 
 Mention that the app shows all eight EDA charts with explanations.
 
-Hand-over line (Abdallah to Nour): "These findings shaped how we prepared the data. Nour will take you through the preprocessing and the NLP pipeline."
+Transition: "These findings shaped our preprocessing."
 
 ## Slide 8: Data preprocessing
 
@@ -193,7 +193,7 @@ Hand-over line (Abdallah to Nour): "These findings shaped how we prepared the da
 
 **Speaker notes**
 
-Presenter: Nour.
+Presenter: Abdallah.
 
 Go row by row, always with the "why".
 - Aggregate: the raw file has one row per discourse element; our target is per essay, so we work at essay level.
@@ -206,7 +206,7 @@ Go row by row, always with the "why".
 
 The key sentence at the bottom: every step that learns from data lives inside one pipeline, refitted inside each cross-validation fold.
 
-Transition: "Now the NLP part, step by step."
+Hand-over line (Abdallah to Omar): "Now the essays are clean, but a model can't read text. Omar will show how we turn essays into numbers."
 
 ## Slide 9: NLP pipeline
 
@@ -221,7 +221,9 @@ Transition: "Now the NLP part, step by step."
 
 **Speaker notes**
 
-Presenter: Nour.
+Presenter: Omar.
+
+"Thank you, Abdallah."
 
 Explain the diagram left to right. Every essay is first normalised: Unicode normalisation, curly quotes made straight, whitespace collapsed. We deliberately keep case and punctuation at this point, because mechanics such as capitalisation are part of what raters judge.
 
@@ -246,7 +248,7 @@ Transition: "How does text actually become numbers? TF-IDF as an example."
 
 **Speaker notes**
 
-Presenter: Nour.
+Presenter: Omar.
 
 TF-IDF in three lines. Term frequency: how often a word appears in this essay; we use the sublinear version 1 + log, so a word used 10 times doesn't count 10 times more than one used once. Inverse document frequency: rare words across the collection get high weights, common words low weights. Multiply them, then normalise each essay vector to length 1, so long and short essays are comparable.
 
@@ -256,9 +258,57 @@ In the project, each essay becomes a vector with 50,000 dimensions, almost all z
 
 Bottom row, the other representations: 15 interpretable linguistic features (for example Guiraud's index, vocabulary size divided by the square root of length, which corrects diversity for length); 384-number MiniLM embeddings that capture meaning; and configuration C, which stacks context and all text blocks side by side.
 
-Transition: "Which models learn from these features?"
+Transition: "Which of these representations actually works best?"
 
-## Slide 11: Machine learning models
+## Slide 11: Which text representation works best?
+
+**On the slide**
+
+- Exp. 1 CV RMSE (Ridge, text only): TF-IDF + linguistic 0.570, Embeddings + linguistic 0.594, TF-IDF 0.617, Bag of words 0.647, TF-IDF, lemmas, no stop words 0.653, Linguistic (15) 0.684, MiniLM embeddings 0.782
+- Best: TF-IDF + linguistic: CV RMSE 0.570: word n-grams and explicit structure features complement each other
+- Textbook cleaning hurt: stop-word removal + lemmas 0.653 vs plain TF-IDF 0.617. Top Ridge word: "however" (+0.79)
+- Embeddings: weak alone, useful together: MiniLM alone 0.782; with linguistic features 0.594
+
+**Speaker notes**
+
+Presenter: Omar.
+
+This is Experiment 1. Each bar is one text representation, fed to the same Ridge model, text only, scored by 5-fold cross-validated RMSE on the training set. Lower is better, and the best is at the top.
+
+Three lessons, one per card:
+1. TF-IDF plus the 15 linguistic features wins, at 0.570. Word n-grams capture vocabulary and phrasing; the linguistic features capture length, diversity and mechanics. They complement each other.
+2. The amber bar is the surprising one. The textbook preprocessing, removing stop words and lemmatising, made results worse: 0.653 against 0.617 for plain TF-IDF. Those methods help when topic matters, as in search. Here style matters: function words such as "however", "although" and "does not" mark argument structure and grammar. In the final model, the word with the largest positive weight is "however".
+3. Frozen MiniLM embeddings are the weakest on their own (0.782): general meaning is not the same as writing quality. Combined with linguistic features they reach 0.594, and the final model uses them alongside TF-IDF.
+
+Mention that numbers are cross-validated on the training set only, so the test set played no part in this choice.
+
+Transition: "Here's how all these features come together in one system."
+
+## Slide 12: System architecture
+
+**On the slide**
+
+- Input data → Preprocessing → NLP processing → Feature extraction
+- → Feature combination (ColumnTransformer) → Ridge (α = 3) → Prediction (clip to [1, 6])
+- → Evaluation (metrics, bootstrap, importance, fairness) and Streamlit app (same pickled pipeline)
+
+**Speaker notes**
+
+Presenter: Omar.
+
+"Here is the final system as one architecture."
+
+Top row, left to right: the input is an essay plus five context fields. Preprocessing cleans, imputes, encodes and scales the context. NLP processing normalises the text, tokenises it, splits it into sentences and into chunks. Feature extraction produces the three text representations: TF-IDF, MiniLM embeddings and the 15 linguistic features.
+
+Down, then right to left on the second row: the ColumnTransformer stacks everything into one feature matrix; the Ridge model with α = 3 maps it to a score; the prediction is clipped to the 1–6 range and rounded to the nearest rubric level for display.
+
+The two outputs at the bottom: the evaluation module (metrics, bootstrap confidence intervals, permutation importance, fairness audit) and the Streamlit app.
+
+Emphasise the design choice on the right: training and the app share one fitted, pickled object, about 1 MB. The app does not re-implement preprocessing, so there is no train/serve mismatch. A unit test checks that the saved model reproduces the reported test RMSE.
+
+Hand-over line (Omar to Nour): "That's what the model receives: one matrix of 50,424 numbers per essay. Nour will show how we trained and evaluated the models."
+
+## Slide 13: Machine learning models
 
 **On the slide**
 
@@ -273,6 +323,8 @@ Transition: "Which models learn from these features?"
 
 Presenter: Nour.
 
+"Thank you, Omar."
+
 All five scikit-learn families were tuned identically with a grid search and the same cross-validation folds.
 
 - Dummy mean regressor: always predicts the average score. It is the floor; any useful model must beat RMSE 1.163.
@@ -285,33 +337,9 @@ Tree models can't efficiently use 50,000 sparse TF-IDF columns, so they were run
 
 The sixth card is an extra experiment: a fine-tuned DeBERTa transformer, trained on a GPU with its own protocol. We'll show its results separately and won't mix it into the main comparison.
 
-Transition: "That's what goes into the system. Here is how it all fits together."
+Transition: "How did we train these models fairly?"
 
-## Slide 12: System architecture
-
-**On the slide**
-
-- Input data → Preprocessing → NLP processing → Feature extraction
-- → Feature combination (ColumnTransformer) → Ridge (α = 3) → Prediction (clip to [1, 6])
-- → Evaluation (metrics, bootstrap, importance, fairness) and Streamlit app (same pickled pipeline)
-
-**Speaker notes**
-
-Presenter: Nour.
-
-"Here is the final system as one architecture."
-
-Top row, left to right: the input is an essay plus five context fields. Preprocessing cleans, imputes, encodes and scales the context. NLP processing normalises the text, tokenises it, splits it into sentences and into chunks. Feature extraction produces the three text representations: TF-IDF, MiniLM embeddings and the 15 linguistic features.
-
-Down, then right to left on the second row: the ColumnTransformer stacks everything into one feature matrix; the Ridge model with α = 3 maps it to a score; the prediction is clipped to the 1–6 range and rounded to the nearest rubric level for display.
-
-The two outputs at the bottom: the evaluation module (metrics, bootstrap confidence intervals, permutation importance, fairness audit) and the Streamlit app.
-
-Emphasise the design choice on the right: training and the app share one fitted, pickled object, about 1 MB. The app does not re-implement preprocessing, so there is no train/serve mismatch. A unit test checks that the saved model reproduces the reported test RMSE.
-
-Transition: "How did we train and choose this model without fooling ourselves?"
-
-## Slide 13: Training and experimental setup
+## Slide 14: Training and experimental setup
 
 **On the slide**
 
@@ -340,7 +368,7 @@ Leakage prevention (right card) is where professors usually probe:
 
 Transition: "How do we measure 'good'?"
 
-## Slide 14: Evaluation metrics
+## Slide 15: Evaluation metrics
 
 **On the slide**
 
@@ -363,9 +391,9 @@ Four regression metrics; for each, the formula, the intuition, and our final mod
 
 Footer: QWK, quadratic weighted kappa, measures agreement on an ordinal scale and corrects for chance. It is the standard metric in essay-scoring research, so it makes our results comparable to that literature: 0.846. And 98.9% of rounded predictions are within one point of the human score.
 
-Hand-over line (Nour to Omar): "That's how we measure performance. Omar will now show what the experiments actually found."
+Transition: "Now the results for every model."
 
-## Slide 15: Experimental results
+## Slide 16: Experimental results
 
 **On the slide**
 
@@ -382,9 +410,9 @@ Hand-over line (Nour to Omar): "That's how we measure performance. Omar will now
 
 **Speaker notes**
 
-Presenter: Omar.
+Presenter: Nour.
 
-"Thank you, Nour." This is the key slide. All values are test-set metrics, except the CV RMSE column, which is what we used to choose. Read the table top to bottom as a story:
+This is the key slide. All values are test-set metrics, except the CV RMSE column, which is what we used to choose. Read the table top to bottom as a story:
 
 - The dummy baseline: RMSE 1.163, R² zero.
 - Context-only models (A) barely improve on it: the best, gradient boosting, reaches RMSE 0.950 and R² 0.333. Student context alone explains about a third of the variance.
@@ -397,19 +425,19 @@ Bottom card, the extra experiment: fine-tuning DeBERTa on a GPU reached RMSE 0.5
 
 Transition: "So how much of this is NLP?"
 
-## Slide 16: Does NLP improve prediction?
+## Slide 17: Does NLP improve prediction?
 
 **On the slide**
 
 - Test R²: baseline 0.000, A 0.333, B 0.764, C 0.773
-- Exp. 1 CV RMSE: TF-IDF + linguistic 0.570, Embeddings + linguistic 0.594, TF-IDF 0.617, Bag of words 0.647, TF-IDF, lemmas, no stop words 0.653, Linguistic (15) 0.684, MiniLM embeddings 0.782
+- Permutation importance (RMSE increase): full_text +0.971, task +0.036, prompt_name +0.033, grade_level +0.006, ell_status +0.005, economically_disadvantaged +0.004
 - -0.385 RMSE, text vs context 95% CI [-0.408, -0.363]
 - -0.010 RMSE, combined vs text 95% CI [-0.014, -0.005]
 - +0.971 RMSE if the essay text is shuffled (permutation importance)
 
 **Speaker notes**
 
-Presenter: Omar.
+Presenter: Nour.
 
 Left chart: test R² for the best model in each configuration. Context alone, 0.33. Text alone, 0.76. Combined, 0.77. So yes, NLP is what makes this work: it more than doubles the explained variance.
 
@@ -419,11 +447,11 @@ Bottom-middle: adding context on top of text helps only a little, -0.010 RMSE. B
 
 Bottom-right: if we randomly shuffle the essay texts between students, error rises by 0.971 RMSE. Shuffling task or prompt costs only about 0.03, and grade, ELL or economic status less than 0.01.
 
-Right chart, Experiment 1: which text representation is best? TF-IDF plus linguistic features wins (0.570). The highlighted amber bar is the interesting one: the textbook pipeline of stop-word removal plus lemmatisation made results WORSE (0.653 vs 0.617 for plain TF-IDF). Function words like "however" and "although", and verb forms, carry grammar and style, which raters judge. Frozen embeddings alone were the weakest, but they add information when combined.
+Right chart, permutation importance of the final model: each input column is shuffled across the test essays (breaking its link to the score) and the rise in RMSE is measured, 5 repeats. The essay text dominates (+0.971); task and prompt add about 0.03; grade, ELL and economic status less than 0.01. The model relies on what the student wrote, not on who the student is.
 
 Transition: "Here is the system working."
 
-## Slide 17: Application demonstration
+## Slide 18: Application demonstration
 
 **On the slide**
 
@@ -437,7 +465,7 @@ Transition: "Here is the system working."
 
 **Speaker notes**
 
-Presenter: Omar.
+Presenter: Nour.
 
 These are real screenshots of our Streamlit app; if time allows, demo it live at student-score-prediction-nlp.streamlit.app.
 
@@ -451,9 +479,9 @@ Right, the Model Performance page: the comparison tables, all evaluation charts,
 
 The app is deployed on Streamlit Community Cloud. Deploying it revealed a real bug: a Windows file path stored inside the saved model crashed on Linux. We fixed it, re-saved the model with identical predictions, and added regression tests. A good example of why deployment testing matters.
 
-Transition: "Now, what are the limits of all this?"
+Hand-over line (Nour to Omar): "Omar will close with what the model cannot do and what comes next."
 
-## Slide 18: Challenges and limitations
+## Slide 19: Challenges and limitations
 
 **On the slide**
 
@@ -468,6 +496,8 @@ Transition: "Now, what are the limits of all this?"
 
 Presenter: Omar.
 
+"Thank you, Nour."
+
 Raise these before the professor does; it shows we understand the model.
 
 1. Scope: we predict a writing score. That is one real, graded part of academic performance, but not overall achievement.
@@ -481,7 +511,7 @@ Also say: these are correlations, not causes. A lower average score for a group 
 
 Transition: "What would we do next?"
 
-## Slide 19: Future improvements
+## Slide 20: Future improvements
 
 **On the slide**
 
@@ -511,7 +541,7 @@ The right column is future work, not done:
 
 Transition: "To conclude."
 
-## Slide 20: Conclusion
+## Slide 21: Conclusion
 
 **On the slide**
 
@@ -542,7 +572,7 @@ Then the five takeaways:
 
 Transition: "Our references, and then we're happy to take questions."
 
-## Slide 21: References
+## Slide 22: References
 
 **On the slide**
 
@@ -573,7 +603,7 @@ The full reference list, plus all code, results and documentation, is in our Git
 
 Transition: "Thank you."
 
-## Slide 22: Thank you / Q&A
+## Slide 23: Thank you / Q&A
 
 **On the slide**
 
@@ -589,9 +619,9 @@ Presenters: all three.
 Omar: "Thank you for your attention. We're happy to take questions."
 
 Agree in advance who answers what, following the speaker guide:
-- Abdallah: the problem, the dataset and the EDA (slides 2–7).
-- Nour: preprocessing, NLP techniques, models, the training protocol and metrics (slides 8–14).
-- Omar: results, the app, limitations and future work (slides 15–20).
+- Abdallah: the problem, the dataset, EDA, preprocessing and the split (slides 2–8).
+- Omar: tokenisation, TF-IDF, linguistic features, embeddings, the fine-tuned transformer, limitations (slides 9–12, 19–22).
+- Nour: models, tuning, cross-validation, metrics, results, the bootstrap, fairness and the app (slides 13–18).
 Anyone can add to a colleague's answer.
 
 Tips for Q&A:

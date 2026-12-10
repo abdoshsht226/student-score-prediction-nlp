@@ -49,7 +49,7 @@ GRID = RGBColor(0x2A, 0x3F, 0x5F)
 TEXT_DARK = RGBColor(0x0B, 0x1A, 0x2E)
 HEAD, BODY, MATH = "Calibri", "Calibri", "Cambria Math"
 W, H = 13.333, 7.5
-TOTAL = 22
+TOTAL = 23
 
 AUTHORS = ["Abdallah Ahmed Alsheshtawy", "Omar Gamal Albermawy", "Nour Mohammed Yahia"]
 REPO = "github.com/abdoshsht226/student-score-prediction-nlp"
@@ -73,7 +73,8 @@ def load_data() -> dict:
     real_groups = fair[(fair.n >= 100) & (fair.group != "Missing")]
     return dict(final=final, ev=ev, eda=eda, e1=e1, e2=e2, x4=x4, perm=perm, err=err,
                 e3=e3.groupby("candidate").rmse.mean(), fair_mae=(real_groups.MAE.min(), real_groups.MAE.max()),
-                ell_yes=fair[(fair.attribute == "ell_status") & (fair.group == "Yes")].iloc[0])
+                ell_yes=fair[(fair.attribute == "ell_status") & (fair.group == "Yes")].iloc[0],
+                final_pos_terms=list(ev["ridge_top_positive_terms"].items()))
 
 
 def row(e2, config, model):
@@ -435,7 +436,7 @@ Presenters: all three (Abdallah leads, about 40 seconds in total).
 
 Abdallah: "Good morning. I'm Abdallah Ahmed Alsheshtawy, and with me are my colleagues Nour Mohammed Yahia and Omar Gamal Albermawy. Our NLP project asks a simple question: can we predict how a trained rater would score a student's essay, using the essay itself and a little information about the student?"
 
-Abdallah: "I'll present the problem and the data. Nour will take you through how we turn essays into numbers, the models, and how we trained and measured them. Omar will present the results, the working app, and what the model cannot do."
+Abdallah: "I'll present the problem, the data and how we prepared it. Omar will show how we turn essays into numbers. Nour will present the models, how we trained and evaluated them, the results and the working app. Omar will then close with the limitations and our conclusions."
 
 Abdallah: "One promise up front: every number you'll see comes directly from our saved experiment files. Nothing is estimated or rounded in our favour."
 
@@ -678,7 +679,7 @@ Third observation: prompts differ a lot in difficulty, from a mean of {min(promp
 
 Mention that the app shows all eight EDA charts with explanations.
 
-Hand-over line (Abdallah to Nour): "These findings shaped how we prepared the data. Nour will take you through the preprocessing and the NLP pipeline."
+Transition: "These findings shaped our preprocessing."
 """)
     notes(s, N)
 
@@ -708,7 +709,7 @@ Hand-over line (Abdallah to Nour): "These findings shaped how we prepared the da
                                      "Winsorise linguistic features at train 1st/99th percentile",
                                      "Exclude protected attributes and discourse-effectiveness labels (leakage)",
                                      "All inside one Pipeline/ColumnTransformer refitted per CV fold"], N := """
-Presenter: Nour.
+Presenter: Abdallah.
 
 Go row by row, always with the "why".
 - Aggregate: the raw file has one row per discourse element; our target is per essay, so we work at essay level.
@@ -721,7 +722,7 @@ Go row by row, always with the "why".
 
 The key sentence at the bottom: every step that learns from data lives inside one pipeline, refitted inside each cross-validation fold.
 
-Transition: "Now the NLP part, step by step."
+Hand-over line (Abdallah to Omar): "Now the essays are clean, but a model can't read text. Omar will show how we turn essays into numbers."
 """)
     notes(s, N)
     return prs, D, shots
@@ -766,7 +767,9 @@ def build_part2(prs, D, shots):
                                "Linguistic: sentence split + regex tokens → 15 features → winsorise + scale",
                                "Embeddings: 180-word chunks → frozen MiniLM → mean-pool → 384-d",
                                "Also compared: Bag-of-Words. Not used: stemming"], N := """
-Presenter: Nour.
+Presenter: Omar.
+
+"Thank you, Abdallah."
 
 Explain the diagram left to right. Every essay is first normalised: Unicode normalisation, curly quotes made straight, whitespace collapsed. We deliberately keep case and punctuation at this point, because mechanics such as capitalisation are part of what raters judge.
 
@@ -817,7 +820,7 @@ Transition: "How does text actually become numbers? TF-IDF as an example."
            ["tf′(t,d) = 1 + ln tf(t,d); idf(t) = ln[(1+N)/(1+df(t))] + 1; w = tf′·idf, L2-normalised",
             f"Example docs: {docs}", "Example (d1): " + "; ".join(f"{r[0]}: idf {r[3]}, weight {r[4]}" for r in rows_),
             "Linguistic (15 features); MiniLM embeddings (384-d); Combined config C stacks all blocks"], N := f"""
-Presenter: Nour.
+Presenter: Omar.
 
 TF-IDF in three lines. Term frequency: how often a word appears in this essay; we use the sublinear version 1 + log, so a word used 10 times doesn't count 10 times more than one used once. Inverse document frequency: rare words across the collection get high weights, common words low weights. Multiply them, then normalise each essay vector to length 1, so long and short essays are comparable.
 
@@ -827,42 +830,49 @@ In the project, each essay becomes a vector with 50,000 dimensions, almost all z
 
 Bottom row, the other representations: 15 interpretable linguistic features (for example Guiraud's index, vocabulary size divided by the square root of length, which corrects diversity for length); 384-number MiniLM embeddings that capture meaning; and configuration C, which stacks context and all text blocks side by side.
 
-Transition: "Which models learn from these features?"
+Transition: "Which of these representations actually works best?"
 """)
     notes(s, N)
 
-    # 11 --------------------------------------------------------------- models
-    s = new_slide(prs, "Machine learning models", 11, "Five families, tuned identically")
-    models = [("Dummy (mean)", "Always predicts the training mean", f"Baseline: test RMSE {D['ev']['dummy_test']['RMSE']:.3f}", "no tuning"),
-              ("Linear regression", "Ordinary least squares", "Unregularised reference", "no tuning"),
-              ("Ridge regression", "Least squares + α‖w‖²", "Handles 50,000 sparse, correlated features", "α ∈ {0.1 … 100}"),
-              ("Random forest", "300 bagged decision trees", f"Non-linear; overfit here (train {rf.cv_train_rmse_mean:.2f} vs CV {rf.cv_rmse_mean:.2f})", "max_features, min_leaf"),
-              ("Hist. gradient boosting", "Trees added to fix residuals", "Strongest on dense features", "rate, leaves, L2; early stop"),
-              ("DeBERTa-v3-small (Exp. 4)", "Transformer fine-tuned end-to-end", "Extra GPU experiment, own protocol", "fixed a priori")]
-    for i, (name, how, why, grid) in enumerate(models):
-        cx, cy = 0.6 + (i % 3) * 4.1, 1.55 + (i // 3) * 2.7
-        hl = i == 2
-        box(s, cx, cy, 3.85, 2.45, fill=RGBColor(0x14, 0x4E, 0x5A) if hl else CARD, line=TEAL if hl else None)
-        text(s, cx + 0.25, cy + 0.18, 3.4, 0.45, name, size=18, bold=True, color=TEAL if hl else WHITE)
-        text(s, cx + 0.25, cy + 0.68, 3.4, 0.4, how, size=14)
-        text(s, cx + 0.25, cy + 1.1, 3.4, 0.75, why, size=13.5, color=MUTED)
-        text(s, cx + 0.25, cy + 1.88, 3.4, 0.4, "Tuned: " + grid, size=12, color=CYAN)
-    record(11, "Machine learning models", [f"{a}: {b}. {c}. Tuned: {d}" for a, b, c, d in models], N := f"""
-Presenter: Nour.
+    # 11 --------------------------------------------------------------- text representations (Exp. 1)
+    s = new_slide(prs, "Which text representation works best?", 11, "Experiment 1 · Ridge, text only, 5-fold CV")
+    order = ["B:ling", "B:embed", "B:bow", "B:tfidf_lemma", "B:tfidf", "B:embed+ling", "B:tfidf+ling"]
+    order = sorted(order, key=lambda c: -e1i.loc[c, "cv_rmse_mean"])     # worst first -> best on top
+    labels = {"B:bow": "Bag of words", "B:tfidf": "TF-IDF", "B:tfidf_lemma": "TF-IDF, lemmas, no stop words",
+              "B:ling": "Linguistic (15)", "B:embed": "MiniLM embeddings", "B:tfidf+ling": "TF-IDF + linguistic",
+              "B:embed+ling": "Embeddings + linguistic"}
+    cd = CategoryChartData()
+    cd.categories = [labels[c] for c in order]
+    cd.add_series("CV RMSE", [float(e1i.loc[c, "cv_rmse_mean"]) for c in order])
+    gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.45), Inches(7.1), Inches(5.4), cd)
+    plot = style_chart(gf.chart, "CV RMSE by text representation (lower is better)", vmax=0.9, vmin=0.0)
+    gf.chart.category_axis.tick_labels.font.size = Pt(12)
+    color_points(plot, [TEAL if c == "B:tfidf+ling" else (AMBER if c == "B:tfidf_lemma" else DIM) for c in order])
+    gf.name = "Chart text representations"
+    pos = D["final_pos_terms"]
+    take = [("Best: TF-IDF + linguistic", f"CV RMSE {e1i.loc['B:tfidf+ling', 'cv_rmse_mean']:.3f}: word n-grams and explicit structure features complement each other", TEAL),
+            ("Textbook cleaning hurt", f"stop-word removal + lemmas {e1i.loc['B:tfidf_lemma', 'cv_rmse_mean']:.3f} vs plain TF-IDF {e1i.loc['B:tfidf', 'cv_rmse_mean']:.3f}. Top Ridge word: \"{pos[0][0]}\" (+{pos[0][1]:.2f})", AMBER),
+            ("Embeddings: weak alone, useful together", f"MiniLM alone {e1i.loc['B:embed', 'cv_rmse_mean']:.3f}; with linguistic features {e1i.loc['B:embed+ling', 'cv_rmse_mean']:.3f}", CYAN)]
+    for i, (head, body, col) in enumerate(take):
+        y = 1.45 + i * 1.83
+        box(s, 7.95, y, 4.75, 1.65, fill=CARD)
+        text(s, 8.2, y + 0.15, 4.3, 0.4, head, size=16, bold=True, color=col)
+        text(s, 8.2, y + 0.6, 4.3, 1.0, body, size=13, color=MUTED)
+    record(11, "Which text representation works best?",
+           ["Exp. 1 CV RMSE (Ridge, text only): " + ", ".join(f"{labels[c]} {e1i.loc[c, 'cv_rmse_mean']:.3f}" for c in reversed(order))] +
+           [f"{h}: {b}" for h, b, _ in take], N := f"""
+Presenter: Omar.
 
-All five scikit-learn families were tuned identically with a grid search and the same cross-validation folds.
+This is Experiment 1. Each bar is one text representation, fed to the same Ridge model, text only, scored by 5-fold cross-validated RMSE on the training set. Lower is better, and the best is at the top.
 
-- Dummy mean regressor: always predicts the average score. It is the floor; any useful model must beat RMSE {D['ev']['dummy_test']['RMSE']:.3f}.
-- Linear regression: plain least squares, an unregularised reference.
-- Ridge regression (highlighted): least squares plus a penalty on large weights, α times the squared norm of w. With 50,000 TF-IDF features and only 12,474 essays, plain least squares is under-determined; the penalty shrinks weights and copes with correlated features. α was tuned from 0.1 to 100. This is the family that won.
-- Random forest: 300 decision trees on bootstrap samples, averaged. It captures non-linear effects, but it overfit here: training RMSE {rf.cv_train_rmse_mean:.2f} versus cross-validated {rf.cv_rmse_mean:.2f}.
-- Histogram gradient boosting: trees added one after another, each fixing the previous errors, with early stopping. It was the strongest on dense features.
+Three lessons, one per card:
+1. TF-IDF plus the 15 linguistic features wins, at {e1i.loc['B:tfidf+ling', 'cv_rmse_mean']:.3f}. Word n-grams capture vocabulary and phrasing; the linguistic features capture length, diversity and mechanics. They complement each other.
+2. The amber bar is the surprising one. The textbook preprocessing, removing stop words and lemmatising, made results worse: {e1i.loc['B:tfidf_lemma', 'cv_rmse_mean']:.3f} against {e1i.loc['B:tfidf', 'cv_rmse_mean']:.3f} for plain TF-IDF. Those methods help when topic matters, as in search. Here style matters: function words such as "however", "although" and "does not" mark argument structure and grammar. In the final model, the word with the largest positive weight is "{pos[0][0]}".
+3. Frozen MiniLM embeddings are the weakest on their own ({e1i.loc['B:embed', 'cv_rmse_mean']:.3f}): general meaning is not the same as writing quality. Combined with linguistic features they reach {e1i.loc['B:embed+ling', 'cv_rmse_mean']:.3f}, and the final model uses them alongside TF-IDF.
 
-Tree models can't efficiently use 50,000 sparse TF-IDF columns, so they were run on the dense blocks: context, embeddings and linguistic features.
+Mention that numbers are cross-validated on the training set only, so the test set played no part in this choice.
 
-The sixth card is an extra experiment: a fine-tuned DeBERTa transformer, trained on a GPU with its own protocol. We'll show its results separately and won't mix it into the main comparison.
-
-Transition: "That's what goes into the system. Here is how it all fits together."
+Transition: "Here's how all these features come together in one system."
 """)
     notes(s, N)
 
@@ -899,7 +909,7 @@ Transition: "That's what goes into the system. Here is how it all fits together.
     record(12, "System architecture", ["Input data → Preprocessing → NLP processing → Feature extraction",
                                        "→ Feature combination (ColumnTransformer) → Ridge (α = 3) → Prediction (clip to [1, 6])",
                                        "→ Evaluation (metrics, bootstrap, importance, fairness) and Streamlit app (same pickled pipeline)"], N := """
-Presenter: Nour.
+Presenter: Omar.
 
 "Here is the final system as one architecture."
 
@@ -911,12 +921,49 @@ The two outputs at the bottom: the evaluation module (metrics, bootstrap confide
 
 Emphasise the design choice on the right: training and the app share one fitted, pickled object, about 1 MB. The app does not re-implement preprocessing, so there is no train/serve mismatch. A unit test checks that the saved model reproduces the reported test RMSE.
 
-Transition: "How did we train and choose this model without fooling ourselves?"
+Hand-over line (Omar to Nour): "That's what the model receives: one matrix of 50,424 numbers per essay. Nour will show how we trained and evaluated the models."
 """)
     notes(s, N)
 
-    # 13 --------------------------------------------------------------- training setup
-    s = new_slide(prs, "Training and experimental setup", 13, "Selection never touches the test set")
+    # 13 --------------------------------------------------------------- models
+    s = new_slide(prs, "Machine learning models", 13, "Five families, tuned identically")
+    models = [("Dummy (mean)", "Always predicts the training mean", f"Baseline: test RMSE {D['ev']['dummy_test']['RMSE']:.3f}", "no tuning"),
+              ("Linear regression", "Ordinary least squares", "Unregularised reference", "no tuning"),
+              ("Ridge regression", "Least squares + α‖w‖²", "Handles 50,000 sparse, correlated features", "α ∈ {0.1 … 100}"),
+              ("Random forest", "300 bagged decision trees", f"Non-linear; overfit here (train {rf.cv_train_rmse_mean:.2f} vs CV {rf.cv_rmse_mean:.2f})", "max_features, min_leaf"),
+              ("Hist. gradient boosting", "Trees added to fix residuals", "Strongest on dense features", "rate, leaves, L2; early stop"),
+              ("DeBERTa-v3-small (Exp. 4)", "Transformer fine-tuned end-to-end", "Extra GPU experiment, own protocol", "fixed a priori")]
+    for i, (name, how, why, grid) in enumerate(models):
+        cx, cy = 0.6 + (i % 3) * 4.1, 1.55 + (i // 3) * 2.7
+        hl = i == 2
+        box(s, cx, cy, 3.85, 2.45, fill=RGBColor(0x14, 0x4E, 0x5A) if hl else CARD, line=TEAL if hl else None)
+        text(s, cx + 0.25, cy + 0.18, 3.4, 0.45, name, size=18, bold=True, color=TEAL if hl else WHITE)
+        text(s, cx + 0.25, cy + 0.68, 3.4, 0.4, how, size=14)
+        text(s, cx + 0.25, cy + 1.1, 3.4, 0.75, why, size=13.5, color=MUTED)
+        text(s, cx + 0.25, cy + 1.88, 3.4, 0.4, "Tuned: " + grid, size=12, color=CYAN)
+    record(13, "Machine learning models", [f"{a}: {b}. {c}. Tuned: {d}" for a, b, c, d in models], N := f"""
+Presenter: Nour.
+
+"Thank you, Omar."
+
+All five scikit-learn families were tuned identically with a grid search and the same cross-validation folds.
+
+- Dummy mean regressor: always predicts the average score. It is the floor; any useful model must beat RMSE {D['ev']['dummy_test']['RMSE']:.3f}.
+- Linear regression: plain least squares, an unregularised reference.
+- Ridge regression (highlighted): least squares plus a penalty on large weights, α times the squared norm of w. With 50,000 TF-IDF features and only 12,474 essays, plain least squares is under-determined; the penalty shrinks weights and copes with correlated features. α was tuned from 0.1 to 100. This is the family that won.
+- Random forest: 300 decision trees on bootstrap samples, averaged. It captures non-linear effects, but it overfit here: training RMSE {rf.cv_train_rmse_mean:.2f} versus cross-validated {rf.cv_rmse_mean:.2f}.
+- Histogram gradient boosting: trees added one after another, each fixing the previous errors, with early stopping. It was the strongest on dense features.
+
+Tree models can't efficiently use 50,000 sparse TF-IDF columns, so they were run on the dense blocks: context, embeddings and linguistic features.
+
+The sixth card is an extra experiment: a fine-tuned DeBERTa transformer, trained on a GPU with its own protocol. We'll show its results separately and won't mix it into the main comparison.
+
+Transition: "How did we train these models fairly?"
+""")
+    notes(s, N)
+
+    # 14 --------------------------------------------------------------- training setup
+    s = new_slide(prs, "Training and experimental setup", 14, "Selection never touches the test set")
     # fold diagram
     text(s, 0.6, 1.5, 6, 0.35, f"TRAINING SET · {D['final']['n_train']:,} essays (80%)", size=12, bold=True, color=TEAL)
     fw = 1.62
@@ -950,7 +997,7 @@ Transition: "How did we train and choose this model without fooling ourselves?"
     box(s, 6.75, 4.5, 5.95, 2.35, fill=CARD)
     text(s, 7.0, 4.6, 5.55, 2.2, [{"text": "LEAKAGE PREVENTION", "size": 11, "bold": True, "color": TEAL, "after": 4}] +
          [{"text": t_, "bullet": True, "size": 13.5, "after": 2} for t_ in leak])
-    record(13, "Training and experimental setup", ["Protocol: " + "; ".join(protocol), "Leakage prevention: " + "; ".join(leak)], N := f"""
+    record(14, "Training and experimental setup", ["Protocol: " + "; ".join(protocol), "Leakage prevention: " + "; ".join(leak)], N := f"""
 Presenter: Nour.
 
 The diagram: the training set, {D['final']['n_train']:,} essays, is split into five folds. In each of five rounds, one fold (cyan) validates and the other four train. Every candidate model and every hyperparameter setting is scored this way. The test set on the right, {D['final']['n_test']:,} essays, is locked away and used exactly once, for the model we selected.
@@ -973,8 +1020,8 @@ Transition: "How do we measure 'good'?"
 """)
     notes(s, N)
 
-    # 14 --------------------------------------------------------------- metrics
-    s = new_slide(prs, "Evaluation metrics", 14, "Regression on the 1–6 scale")
+    # 15 --------------------------------------------------------------- metrics
+    s = new_slide(prs, "Evaluation metrics", 15, "Regression on the 1–6 scale")
     mets = [("MAE", "(1/n) Σ |yᵢ − ŷᵢ|", "Average miss, in score points", fin["MAE"]),
             ("MSE", "(1/n) Σ (yᵢ − ŷᵢ)²", "Squares errors: large misses cost more", fin["MSE"]),
             ("RMSE", "√MSE", "Typical error in score points; our selection metric", fin["RMSE"]),
@@ -989,7 +1036,7 @@ Transition: "How do we measure 'good'?"
         text(s, cx + 3.55, cy + 1.58, 2.1, 0.35, "final model, test", size=11, color=MUTED, align=PP_ALIGN.RIGHT)
     text(s, 0.6, 6.45, 12.1, 0.45, f"Also reported: quadratic weighted kappa (QWK) = {fin['QWK']:.3f}, the agreement statistic used in essay-scoring research; "
          f"{fin['within1_acc'] * 100:.1f}% of rounded predictions are within ±1 point.", size=13, color=MUTED)
-    record(14, "Evaluation metrics", [f"{n}: {f} — {m} (final model test: {v:.3f})" for n, f, m, v in mets] +
+    record(15, "Evaluation metrics", [f"{n}: {f} — {m} (final model test: {v:.3f})" for n, f, m, v in mets] +
            [f"QWK = {fin['QWK']:.3f}; within ±1 point: {fin['within1_acc'] * 100:.1f}%"], N := f"""
 Presenter: Nour.
 
@@ -1002,12 +1049,12 @@ Four regression metrics; for each, the formula, the intuition, and our final mod
 
 Footer: QWK, quadratic weighted kappa, measures agreement on an ordinal scale and corrects for chance. It is the standard metric in essay-scoring research, so it makes our results comparable to that literature: {fin['QWK']:.3f}. And {fin['within1_acc'] * 100:.1f}% of rounded predictions are within one point of the human score.
 
-Hand-over line (Nour to Omar): "That's how we measure performance. Omar will now show what the experiments actually found."
+Transition: "Now the results for every model."
 """)
     notes(s, N)
 
-    # 15 --------------------------------------------------------------- results
-    s = new_slide(prs, "Experimental results", 15, "Held-out test set, n = 3,119")
+    # 16 --------------------------------------------------------------- results
+    s = new_slide(prs, "Experimental results", 16, "Held-out test set, n = 3,119")
     res_rows = [("Dummy (mean)", "—", "dummy_mean", "A:tabular"),
                 ("Linear regression", "A context", "linear_regression", "A:tabular"),
                 ("Hist. gradient boosting", "A context (best A)", "hist_gradient_boosting", "A:tabular"),
@@ -1035,12 +1082,12 @@ Hand-over line (Nour to Omar): "That's how we measure performance. Omar will now
     text(s, 8.45, 5.55, 4.25, 1.3, [
         {"text": "Ridge on all features had the lowest CV error and was selected before the test set was used. "
                  "Gradient boosting has a marginally lower test MAE; the gap is small.", "size": 12.5, "color": MUTED}])
-    record(15, "Experimental results", [" | ".join(r_) for r_ in rows_] +
+    record(16, "Experimental results", [" | ".join(r_) for r_ in rows_] +
            [f"Exp. 4 DeBERTa-v3-small: MAE {m4['transformer']['test']['MAE']:.3f}, RMSE {m4['transformer']['test']['RMSE']:.3f}, R² {m4['transformer']['test']['R2']:.3f}; "
             f"blend RMSE {m4['blend']['test']['RMSE']:.3f}, R² {m4['blend']['test']['R2']:.3f}"], N := f"""
-Presenter: Omar.
+Presenter: Nour.
 
-"Thank you, Nour." This is the key slide. All values are test-set metrics, except the CV RMSE column, which is what we used to choose. Read the table top to bottom as a story:
+This is the key slide. All values are test-set metrics, except the CV RMSE column, which is what we used to choose. Read the table top to bottom as a story:
 
 - The dummy baseline: RMSE 1.163, R² zero.
 - Context-only models (A) barely improve on it: the best, gradient boosting, reaches RMSE {bA['RMSE']:.3f} and R² {bA['R2']:.3f}. Student context alone explains about a third of the variance.
@@ -1055,8 +1102,8 @@ Transition: "So how much of this is NLP?"
 """)
     notes(s, N)
 
-    # 16 --------------------------------------------------------------- NLP contribution
-    s = new_slide(prs, "Does NLP improve prediction?", 16, "Context only vs text only vs combined")
+    # 17 --------------------------------------------------------------- NLP contribution
+    s = new_slide(prs, "Does NLP improve prediction?", 17, "Context only vs text only vs combined")
     cd = CategoryChartData()
     cd.categories = ["Mean baseline", "A: context", "B: text", "C: combined"]
     cd.add_series("Test R²", [max(0.0, ev["dummy_test"]["R2"]), bA["R2"], bB["R2"], bC["R2"]])
@@ -1064,19 +1111,16 @@ Transition: "So how much of this is NLP?"
     plot = style_chart(gf.chart, "Test R² (best model per configuration)", vmax=1.0)
     color_points(plot, [DIM, RGBColor(0x25, 0x7D, 0xE0), RGBColor(0xF4, 0x72, 0x30), RGBColor(0x00, 0xB8, 0x94)])
     gf.name = "Chart R2 by configuration"
-    order = ["B:ling", "B:embed", "B:bow", "B:tfidf_lemma", "B:tfidf", "B:embed+ling", "B:tfidf+ling"]
-    order = sorted(order, key=lambda c: -e1i.loc[c, "cv_rmse_mean"])     # worst first -> best on top
-    labels = {"B:bow": "Bag of words", "B:tfidf": "TF-IDF", "B:tfidf_lemma": "TF-IDF, lemmas, no stop words",
-              "B:ling": "Linguistic (15)", "B:embed": "MiniLM embeddings", "B:tfidf+ling": "TF-IDF + linguistic",
-              "B:embed+ling": "Embeddings + linguistic"}
+    perm = D["perm"].sort_values("rmse_increase_mean")
+    pnames = {"full_text": "Essay text", "task": "Writing task", "prompt_name": "Prompt", "grade_level": "Grade level",
+              "ell_status": "ELL status", "economically_disadvantaged": "Economic status"}
     cd2 = CategoryChartData()
-    cd2.categories = [labels[c] for c in order]
-    cd2.add_series("CV RMSE", [float(e1i.loc[c, "cv_rmse_mean"]) for c in order])
+    cd2.categories = [pnames[f] for f in perm.index]
+    cd2.add_series("RMSE increase", [float(v) for v in perm["rmse_increase_mean"]])
     gf2 = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(6.75), Inches(1.45), Inches(5.95), Inches(3.75), cd2)
-    plot2 = style_chart(gf2.chart, "Exp. 1: text representations (CV RMSE, lower = better)", vmax=0.9, vmin=0.0)
-    gf2.chart.category_axis.tick_labels.font.size = Pt(11)
-    color_points(plot2, [TEAL if c == "B:tfidf+ling" else (AMBER if c == "B:tfidf_lemma" else DIM) for c in order])
-    gf2.name = "Chart text representations"
+    plot2 = style_chart(gf2.chart, "RMSE increase when one input is shuffled", vmax=1.2, vmin=0.0)
+    color_points(plot2, [RGBColor(0xF4, 0x72, 0x30) if f == "full_text" else RGBColor(0x25, 0x7D, 0xE0) for f in perm.index])
+    gf2.name = "Chart permutation importance"
     perm = D["perm"]
     facts = [(f"{boot['B_vs_A']['rmse_diff']:+.3f}", f"RMSE, text vs context\n95% CI [{boot['B_vs_A']['ci95_low']:.3f}, {boot['B_vs_A']['ci95_high']:.3f}]"),
              (f"{boot['C_vs_B']['rmse_diff']:+.3f}", f"RMSE, combined vs text\n95% CI [{boot['C_vs_B']['ci95_low']:.3f}, {boot['C_vs_B']['ci95_high']:.3f}]"),
@@ -1086,10 +1130,10 @@ Transition: "So how much of this is NLP?"
         box(s, x, 5.45, 3.85, 1.4, fill=CARD)
         text(s, x + 0.25, 5.5, 3.4, 0.6, big, size=26, bold=True, color=CYAN)
         text(s, x + 0.25, 6.08, 3.4, 0.75, small.split("\n"), size=12.5, color=MUTED)
-    record(16, "Does NLP improve prediction?", [f"Test R²: baseline 0.000, A {bA['R2']:.3f}, B {bB['R2']:.3f}, C {bC['R2']:.3f}",
-                                                "Exp. 1 CV RMSE: " + ", ".join(f"{labels[c]} {e1i.loc[c, 'cv_rmse_mean']:.3f}" for c in reversed(order))] +
+    record(17, "Does NLP improve prediction?", [f"Test R²: baseline 0.000, A {bA['R2']:.3f}, B {bB['R2']:.3f}, C {bC['R2']:.3f}",
+                                                "Permutation importance (RMSE increase): " + ", ".join(f"{k} +{v:.3f}" for k, v in D["perm"]["rmse_increase_mean"].sort_values(ascending=False).items())] +
            [f"{a} {b.replace(chr(10), ' ')}" for a, b in facts], N := f"""
-Presenter: Omar.
+Presenter: Nour.
 
 Left chart: test R² for the best model in each configuration. Context alone, {bA['R2']:.2f}. Text alone, {bB['R2']:.2f}. Combined, {bC['R2']:.2f}. So yes, NLP is what makes this work: it more than doubles the explained variance.
 
@@ -1099,14 +1143,14 @@ Bottom-middle: adding context on top of text helps only a little, {boot['C_vs_B'
 
 Bottom-right: if we randomly shuffle the essay texts between students, error rises by {perm.loc['full_text', 'rmse_increase_mean']:.3f} RMSE. Shuffling task or prompt costs only about 0.03, and grade, ELL or economic status less than 0.01.
 
-Right chart, Experiment 1: which text representation is best? TF-IDF plus linguistic features wins ({e1i.loc['B:tfidf+ling', 'cv_rmse_mean']:.3f}). The highlighted amber bar is the interesting one: the textbook pipeline of stop-word removal plus lemmatisation made results WORSE ({e1i.loc['B:tfidf_lemma', 'cv_rmse_mean']:.3f} vs {e1i.loc['B:tfidf', 'cv_rmse_mean']:.3f} for plain TF-IDF). Function words like "however" and "although", and verb forms, carry grammar and style, which raters judge. Frozen embeddings alone were the weakest, but they add information when combined.
+Right chart, permutation importance of the final model: each input column is shuffled across the test essays (breaking its link to the score) and the rise in RMSE is measured, 5 repeats. The essay text dominates (+{perm.loc['full_text', 'rmse_increase_mean']:.3f}); task and prompt add about 0.03; grade, ELL and economic status less than 0.01. The model relies on what the student wrote, not on who the student is.
 
 Transition: "Here is the system working."
 """)
     notes(s, N)
 
-    # 17 --------------------------------------------------------------- app demo
-    s = new_slide(prs, "Application demonstration", 17, "Streamlit app, using the deployed pipeline")
+    # 18 --------------------------------------------------------------- app demo
+    s = new_slide(prs, "Application demonstration", 18, "Streamlit app, using the deployed pipeline")
     picture_fit(s, shots["pred"], 0.6, 1.5, 6.0, 3.35, card=False, name="Screenshot prediction result")
     picture_fit(s, shots["perf"], 6.75, 1.5, 5.95, 3.35, card=False, name="Screenshot model performance page")
     text(s, 0.6, 5.0, 6.0, 0.3, "Student Prediction: sample essay → 2.72 / 6, rubric level 3", size=12, color=MUTED, align=PP_ALIGN.CENTER)
@@ -1121,9 +1165,9 @@ Transition: "Here is the system working."
         box(s, x, 5.45, 2.3, 1.4, fill=CARD)
         text(s, x + 0.15, 5.52, 2.0, 0.35, a, size=14, bold=True, color=TEAL)
         text(s, x + 0.15, 5.88, 2.0, 0.95, b, size=12, color=MUTED)
-    record(17, "Application demonstration", [f"{a}: {b}" for a, b in steps] + [f"Live: https://{APP}",
+    record(18, "Application demonstration", [f"{a}: {b}" for a, b in steps] + [f"Live: https://{APP}",
                                              "Screenshots: Student Prediction page (sample essay → 2.72, level 3) and Model Performance page"], N := f"""
-Presenter: Omar.
+Presenter: Nour.
 
 These are real screenshots of our Streamlit app; if time allows, demo it live at {APP}.
 
@@ -1137,12 +1181,12 @@ Right, the Model Performance page: the comparison tables, all evaluation charts,
 
 The app is deployed on Streamlit Community Cloud. Deploying it revealed a real bug: a Windows file path stored inside the saved model crashed on Linux. We fixed it, re-saved the model with identical predictions, and added regression tests. A good example of why deployment testing matters.
 
-Transition: "Now, what are the limits of all this?"
+Hand-over line (Nour to Omar): "Omar will close with what the model cannot do and what comes next."
 """)
     notes(s, N)
 
-    # 18 --------------------------------------------------------------- limitations
-    s = new_slide(prs, "Challenges and limitations", 18, "What the model cannot do")
+    # 19 --------------------------------------------------------------- limitations
+    s = new_slide(prs, "Challenges and limitations", 19, "What the model cannot do")
     err = D["err"]
     e3 = D["e3"]
     lims = [("Target scope", "A writing score is one facet of academic performance, not GPA or exam results."),
@@ -1157,8 +1201,10 @@ Transition: "Now, what are the limits of all this?"
         circle_num(s, cx + 0.25, cy + 0.25, 0.5, "!", fill=AMBER, size=16)
         text(s, cx + 0.9, cy + 0.27, 2.8, 0.45, head, size=19, bold=True)
         text(s, cx + 0.25, cy + 0.95, 3.4, 1.4, body, size=16, color=MUTED)
-    record(18, "Challenges and limitations", [f"{a}: {b}" for a, b in lims], N := f"""
+    record(19, "Challenges and limitations", [f"{a}: {b}" for a, b in lims], N := f"""
 Presenter: Omar.
+
+"Thank you, Nour."
 
 Raise these before the professor does; it shows we understand the model.
 
@@ -1175,8 +1221,8 @@ Transition: "What would we do next?"
 """)
     notes(s, N)
 
-    # 19 --------------------------------------------------------------- future work
-    s = new_slide(prs, "Future improvements", 19, "Clearly separated from what is implemented")
+    # 20 --------------------------------------------------------------- future work
+    s = new_slide(prs, "Future improvements", 20, "Clearly separated from what is implemented")
     text(s, 0.6, 1.5, 4.6, 0.4, "ALREADY IMPLEMENTED", size=12, bold=True, color=TEAL)
     box(s, 0.6, 1.95, 4.6, 4.75, fill=RGBColor(0x14, 0x4E, 0x5A))
     text(s, 0.9, 2.15, 4.1, 4.45, [
@@ -1199,7 +1245,7 @@ Transition: "What would we do next?"
         box(s, cx, cy, 3.45, 1.45, fill=CARD)
         text(s, cx + 0.22, cy + 0.15, 3.05, 0.4, head, size=15, bold=True)
         text(s, cx + 0.22, cy + 0.6, 3.05, 0.8, body, size=13, color=MUTED)
-    record(19, "Future improvements", ["Already implemented: fine-tuned DeBERTa (RMSE "
+    record(20, "Future improvements", ["Already implemented: fine-tuned DeBERTa (RMSE "
                                        f"{m4['transformer']['test']['RMSE']:.3f}), blend (RMSE {m4['blend']['test']['RMSE']:.3f}), fairness audit, permutation importance, online deployment, 50 tests"] +
            [f"Future: {a}: {b}" for a, b in fut], N := f"""
 Presenter: Omar.
@@ -1220,8 +1266,8 @@ Transition: "To conclude."
 """)
     notes(s, N)
 
-    # 20 --------------------------------------------------------------- conclusion
-    s = new_slide(prs, "Conclusion", 20, "What we built and what we learned")
+    # 21 --------------------------------------------------------------- conclusion
+    s = new_slide(prs, "Conclusion", 21, "What we built and what we learned")
     big = [(f"{bA['R2']:.2f} → {bC['R2']:.2f}", "R² from context only to context + NLP"),
            (f"{fin['RMSE']:.3f}", f"test RMSE of the selected Ridge model (QWK {fin['QWK']:.3f})"),
            (f"{m4['blend']['test']['RMSE']:.3f}", "test RMSE with the fine-tuned transformer blend")]
@@ -1236,7 +1282,7 @@ Transition: "To conclude."
              "Simple, regularised linear models on TF-IDF + linguistic features matched or beat tree ensembles",
              "Practical value: fast formative feedback, with a human in the loop and the limitations stated"]
     text(s, 0.6, 3.75, 12.1, 3.1, [{"text": c_, "bullet": True, "size": 16, "after": 8} for c_ in concl])
-    record(20, "Conclusion", [f"{a}: {b}" for a, b in big] + concl, N := f"""
+    record(21, "Conclusion", [f"{a}: {b}" for a, b in big] + concl, N := f"""
 Presenter: Omar (Abdallah and Nour may each add one sentence).
 
 Summarise with the three numbers:
@@ -1255,8 +1301,8 @@ Transition: "Our references, and then we're happy to take questions."
 """)
     notes(s, N)
 
-    # 21 --------------------------------------------------------------- references
-    s = new_slide(prs, "References", 21, "Data, methods and tools")
+    # 22 --------------------------------------------------------------- references
+    s = new_slide(prs, "References", 22, "Data, methods and tools")
     refs = [
         "Crossley, S. A., Baffour, P., Tian, Y., Franklin, A., Benner, M., & Boser, U. (2024). A large-scale corpus for assessing written argumentation: PERSUADE 2.0. Assessing Writing, 61, 100865. https://doi.org/10.1016/j.asw.2024.100865",
         "Salton, G., & Buckley, C. (1988). Term-weighting approaches in automatic text retrieval. Information Processing & Management, 24(5), 513–523.",
@@ -1270,7 +1316,7 @@ Transition: "Our references, and then we're happy to take questions."
         "Tools: Python 3.12, scikit-learn 1.9, PyTorch, Hugging Face Transformers, sentence-transformers, NLTK (WordNet), pandas, matplotlib, Streamlit.",
     ]
     text(s, 0.6, 1.45, 12.1, 5.45, [{"text": r_, "bullet": True, "size": 14, "after": 7} for r_ in refs])
-    record(21, "References", refs, N := """
+    record(22, "References", refs, N := """
 Presenter: Omar.
 
 No need to read these out. Point out the main ones:
@@ -1287,7 +1333,7 @@ Transition: "Thank you."
 """)
     notes(s, N)
 
-    # 22 --------------------------------------------------------------- thank you
+    # 23 --------------------------------------------------------------- thank you
     s = prs.slides.add_slide(prs.slide_layouts[5]); set_bg(s)
     t = s.shapes.title
     t.left, t.top, t.width, t.height = Inches(0.8), Inches(1.6), Inches(11.7), Inches(1.2)
@@ -1307,16 +1353,16 @@ Transition: "Thank you."
                                     {"runs": [("Code  ", {"bold": True}), (REPO, {"color": MUTED})], "size": 15}])
     text(s, 0.8, 6.4, 11.5, 0.4, "Natural Language Processing  ·  Department of Computer and Automatic Control Engineering  ·  Tanta University",
          size=12, color=MUTED)
-    record(22, "Thank you / Q&A", ["Thank you — Questions and discussion", " · ".join(AUTHORS),
+    record(23, "Thank you / Q&A", ["Thank you — Questions and discussion", " · ".join(AUTHORS),
                                    f"Live app: https://{APP}", f"Code: https://{REPO}"], N := """
 Presenters: all three.
 
 Omar: "Thank you for your attention. We're happy to take questions."
 
 Agree in advance who answers what, following the speaker guide:
-- Abdallah: the problem, the dataset and the EDA (slides 2–7).
-- Nour: preprocessing, NLP techniques, models, the training protocol and metrics (slides 8–14).
-- Omar: results, the app, limitations and future work (slides 15–20).
+- Abdallah: the problem, the dataset, EDA, preprocessing and the split (slides 2–8).
+- Omar: tokenisation, TF-IDF, linguistic features, embeddings, the fine-tuned transformer, limitations (slides 9–12, 19–22).
+- Nour: models, tuning, cross-validation, metrics, results, the bootstrap, fairness and the app (slides 13–18).
 Anyone can add to a colleague's answer.
 
 Tips for Q&A:
