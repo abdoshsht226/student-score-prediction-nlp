@@ -56,3 +56,23 @@ cv:
   scoring: "neg_root_mean_squared_error"
 
 score_range: [1, 6]
+
+# Experiment 4: end-to-end fine-tuning of a pretrained transformer (GPU).
+# Hyperparameters are fixed in advance (common defaults for DeBERTa-v3
+# regression); the epoch/checkpoint is chosen on a validation fold of the
+# training set (fold 0 of the same 5-fold CV), never on the test set.
+finetune:
+  model_name: "microsoft/deberta-v3-small"
+  max_length: 1024          # covers ~97% of essays without truncation
+  batch_size: 4
+  grad_accum: 2             # effective batch size 8
+  epochs: 3
+  lr_backbone: 2.0e-5
+  lr_head: 5.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  evals_per_epoch: 2
+  val_fold: 0
+  precision: "bf16"         # Ampere GPUs (e.g. RTX 30xx) support bfloat16
+  freeze_embeddings: true   # keeps optimiser state within a 6 GB GPU
+  gradient_checkpointing: true
